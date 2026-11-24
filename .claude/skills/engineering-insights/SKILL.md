@@ -52,7 +52,7 @@ Several modules → each one gets its own entry. Read the file first.
 - Already there → don't repeat. Outdated/wrong → MUST NOT edit or delete; insert
   `- YYYY-MM-DD — SUPERSEDES <date> entry — …`.
 - Workaround for bad tooling → also tell the user the root cause worth fixing.
-- Same gotcha hit again although it's recorded → suggest promoting it to `<module>/CLAUDE.md`.
+- Same gotcha hit again although it's recorded → suggest promoting it to `<module>/AGENTS.md`.
 - File over ~150 lines → suggest the user consolidate it.
 
 Finish with one line per entry written: `<file> › <section>: <entry>`, or "no insights" + why.

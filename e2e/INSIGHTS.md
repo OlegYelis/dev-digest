@@ -2,7 +2,7 @@
 
 Non-obvious findings and gotchas. Add an entry whenever something surprised you,
 so the next agent/session doesn't relearn it. One line: `- YYYY-MM-DD — what — why/fix`.
-If Claude keeps getting it wrong anyway, promote it to `e2e/CLAUDE.md`.
+If Claude keeps getting it wrong anyway, promote it to `e2e/AGENTS.md`.
 
 ## What Works
 

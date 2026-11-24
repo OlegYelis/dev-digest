@@ -2,7 +2,7 @@
 
 Non-obvious findings and gotchas. Add an entry whenever something surprised you,
 so the next agent/session doesn't relearn it. One line: `- YYYY-MM-DD — what — why/fix`.
-If Claude keeps getting it wrong anyway, promote it to `server/CLAUDE.md`.
+If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 
 - 2026-11-22 — `db:migrate` / `db:seed` silently did nothing on Windows — the CLI-entrypoint check built `file://${argv[1]}` by hand; use `pathToFileURL(argv[1]).href`.
 
