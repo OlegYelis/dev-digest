@@ -9,6 +9,8 @@ If Claude keeps getting it wrong anyway, promote it to `client/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-11-28 — Every route is a thin server `page.tsx` (+ `metadata` / `generateMetadata`) rendering a `"use client"` `_components/<Route>View` — a client `page.tsx` can't export metadata, so all tabs used to read just "DevDigest" (app/**/page.tsx).
+- 2026-11-28 — Build React Query keys only through `queryKeys` and invalidate from components via hooks like `useInvalidatePrRuns(prId)` — the PR page used to repeat `["pr-runs", prId]` literals that would silently stop matching on a rename (src/lib/hooks/keys.ts).
 - 2026-11-24 — SUPERSEDES 2026-11-23 "Per-run finding filters" entry — pill counts now follow "Hide low confidence" (`countBySeverity(visibleFindings(findings, hideLow))`) so a pill always matches its cards; the ACTIVE pill stays visible even at 0, otherwise hide-low could strand the user in an empty, uncleared severity filter (_components/FindingsPanel/FindingsPanel.tsx).
 - 2026-11-24 — PR-list Findings popover must narrow reviews exactly like the server's `findings_by_severity` (latest review per agent) — use `latestAgentFindings`, or popover and counts disagree after a re-run (src/components/findings-summary/helpers.ts).
 - 2026-11-23 — Task briefs may say a UI piece "already exists" when the starter stripped it (PR-list Findings column, timeline severity icons were missing) — grep/open the app before trusting it; both now come from `FindingsSummary` (src/components/findings-summary).
@@ -22,6 +24,7 @@ If Claude keeps getting it wrong anyway, promote it to `client/AGENTS.md`.
 - 2026-11-24 — `node_modules` is shared by Windows and Linux (dual-boot NTFS drive) — `supportedArchitectures: os [win32, linux]` in pnpm-workspace.yaml installs next-swc, lightningcss, tailwind oxide and sharp for both OSes; without it `next dev` on Linux fails on win32-only binaries (client/pnpm-workspace.yaml).
 
 ## Recurring Errors & Fixes
+- 2026-11-28 — RunStatus re-fired `onDone` (invalidate runs + refetch reviews) on EVERY parent re-render after a run finished — the parent passes a fresh callback each render and the `wasRunning` ref was never reset; reset it before calling `onDone` (regression test in RunStatus.test.tsx) (_components/RunStatus/RunStatus.tsx).
 - 2026-11-23 — SUPERSEDES 2026-11-23 borderColor entry — it was a real bug, not noise: `borderColor`/`borderWidth` are shorthands too, so changing `borderColor` next to `borderLeftColor` warns; use per-side longhands (`borderTopColor`… ) only (_components/FindingCard/styles.ts › card).
 - 2026-11-23 — React "Updating a style property during rerender (borderColor)… (borderLeftColor)" stderr in FindingsPanel tests is pre-existing noise from FindingCard's focused-border style, not a test failure — ignore unless fixing FindingCard (_components/FindingCard).
 

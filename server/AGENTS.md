@@ -41,5 +41,7 @@ Fastify 5 · Zod 3 (`fastify-type-provider-zod`) · Drizzle 0.45 + `postgres` ·
 - API map, env vars, request/DI flow → `server/README.md`
 - Index of deeper docs → `server/docs/README.md`
 - Before implementing a feature → `server/specs/README.md`, then the feature spec; no spec → ask
+- Placing new code (route/service/repository/adapter/port, import direction) → `onion-architecture` skill;
+  check with `.claude/skills/onion-architecture/scripts/check.sh`
 - Before debugging or a non-trivial change → `server/INSIGHTS.md`
 - Found something non-obvious → append to `server/INSIGHTS.md`, not here

@@ -5,7 +5,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { LiveLogStream, type LogLine } from "@devdigest/ui";
-import { useRunEvents } from "../../../../../../../lib/hooks/reviews";
+import { useRunEvents } from "@/lib/hooks/reviews";
 import { LOG_HEIGHT } from "./constants";
 import { s } from "./styles";
 
@@ -20,9 +20,14 @@ export function RunStatus({
   const { events, running } = useRunEvents(runIds);
   const wasRunning = React.useRef(false);
 
+  // Fire onDone once per running → stopped transition. The parent passes a new
+  // callback every render, so without the reset this re-fired on each re-render.
   React.useEffect(() => {
     if (running) wasRunning.current = true;
-    if (!running && wasRunning.current) onDone?.();
+    else if (wasRunning.current) {
+      wasRunning.current = false;
+      onDone?.();
+    }
   }, [running, onDone]);
 
   if (runIds.length === 0) return null;

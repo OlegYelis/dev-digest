@@ -28,5 +28,6 @@ Next.js 15 (App Router) · React 19 · TanStack Query 5 · Tailwind 4 · next-in
 - UI route map → API endpoints each page uses → `client/README.md`
 - Index of deeper docs (incl. UI kit) → `client/docs/README.md`
 - Before implementing a feature → `client/specs/README.md`, then the feature spec; no spec → ask
+- Placing new code (where a component, hook, constant, helper goes) → `frontend-ui-architecture` skill
 - Before debugging or a non-trivial change → `client/INSIGHTS.md`
 - Found something non-obvious → append to `client/INSIGHTS.md`, not here

@@ -1,0 +1,29 @@
+/* hooks/keys.ts — the single source of React Query keys. Every query, mutation
+   invalidation and cache write in lib/hooks builds its key here, so renaming a
+   key can't silently break invalidation elsewhere. Components never import this:
+   they use the hooks (incl. invalidation hooks) exported from the domain files. */
+
+type Id = string | number | null | undefined;
+
+export const queryKeys = {
+  settings: () => ["settings"] as const,
+  secretsStatus: () => ["secrets-status"] as const,
+
+  repos: () => ["repos"] as const,
+  pulls: (repoId: Id) => ["pulls", repoId] as const,
+  pull: (prId: Id) => ["pull", prId] as const,
+  context: (repoId: Id) => ["context", repoId] as const,
+  repoIntelState: (repoId: Id) => ["repo-intel-state", repoId] as const,
+
+  agents: () => ["agents"] as const,
+  agent: (id: Id) => ["agent", id] as const,
+  /** Prefix: matches every provider's model list. */
+  providerModelsAll: () => ["provider-models"] as const,
+  providerModels: (provider: Id) => ["provider-models", provider] as const,
+
+  prActiveRuns: (prId: Id) => ["pr-active-runs", prId] as const,
+  prRuns: (prId: Id) => ["pr-runs", prId] as const,
+  reviews: (prId: Id) => ["reviews", prId] as const,
+  prComments: (prId: Id) => ["pr-comments", prId] as const,
+  runTrace: (runId: Id) => ["run-trace", runId] as const,
+};
