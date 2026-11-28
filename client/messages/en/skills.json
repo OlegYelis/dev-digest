@@ -112,6 +112,8 @@
     "description": "Description",
     "descriptionPlaceholder": "When to apply the skill and what to flag",
     "type": "Type",
+    "body": "Skill body (Markdown)",
+    "bodyPlaceholder": "# Rule\n\nFlag … when …",
     "cancel": "Cancel",
     "create": "Create skill",
     "creating": "Creating…"
@@ -122,8 +124,7 @@
     "accept": "{rate} accept",
     "noDescription": "No description",
     "toggle": "Enable skill",
-    "delete": "Delete skill",
-    "deleteConfirm": "Delete skill \"{name}\"? It will be unlinked from every agent. This cannot be undone."
+    "delete": "Delete skill"
   },
   "editor": {
     "tabs": {
@@ -136,10 +137,7 @@
     "more": "More actions",
     "delete": "Delete skill",
     "deleteTitle": "Delete skill?",
-    "deleteBody": "\"{name}\" will be unlinked from every agent. This cannot be undone.",
-    "deleteConfirm": "Delete",
-    "deleting": "Deleting…",
-    "cancel": "Cancel"
+    "deleteBody": "\"{name}\" will be unlinked from every agent. This cannot be undone."
   },
   "config": {
     "title": "Configuration",
@@ -149,8 +147,6 @@
     "descriptionHint": "Write it as a directive: when to apply the skill and what to flag (e.g. 'Flag tests that only cover the happy path…')",
     "type": "Type",
     "body": "Skill body",
-    "unsaved": "unsaved",
-    "tokens": "{count} tokens",
     "changeNote": "Change note",
     "whatChanged": "What changed? Shown in the Versions tab (optional)",
     "save": "Save",

@@ -2,7 +2,8 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { FormField, TextInput, SelectInput, SearchableSelect, Textarea, Toggle, Button } from "@devdigest/ui";
+import { FormField, TextInput, SelectInput, SearchableSelect, Toggle, Button } from "@devdigest/ui";
+import { FileEditor } from "@/components/file-editor";
 import type { Agent, CiFailOn, Provider, ReviewStrategy } from "@devdigest/shared";
 import { useUpdateAgent, useProviderModels } from "@/lib/hooks/agents";
 import { useToast } from "@/lib/toast";
@@ -118,7 +119,12 @@ export function ConfigTab({ agent }: { agent: Agent }) {
         </label>
       </FormField>
       <FormField label={t("config.systemPrompt")} hint={t("config.systemPromptHint")}>
-        <Textarea value={systemPrompt} onChange={setSystemPrompt} rows={8} mono />
+        <FileEditor
+          fileName="system-prompt.md"
+          value={systemPrompt}
+          onChange={setSystemPrompt}
+          dirty={systemPrompt !== agent.system_prompt}
+        />
       </FormField>
       <FormField label={t("config.outputSchema")}>
         <SelectInput value={OUTPUT_SCHEMA_VALUE} options={[OUTPUT_SCHEMA_VALUE]} />

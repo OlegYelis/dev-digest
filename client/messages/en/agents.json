@@ -1,7 +1,10 @@
 {
   "card": {
     "noDescription": "No description",
-    "skillCount": "{count} skills"
+    "skillCount": "{count} skills",
+    "delete": "Delete agent",
+    "deleteTitle": "Delete agent?",
+    "deleteBody": "\"{name}\" will be deleted. This cannot be undone."
   },
   "list": {
     "breadcrumbLab": "Skills Lab",

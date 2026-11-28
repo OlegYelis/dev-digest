@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { Agent } from "@devdigest/shared";
 import messages from "../../../../../../messages/en/agents.json";
+import common from "../../../../../../messages/en/common.json";
 import { ToastProvider } from "../../../../../lib/toast";
 
 // Mock the data hooks so the editor renders without a network/query client.
@@ -32,7 +33,7 @@ const AGENT: Agent = {
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ agents: messages }}>
+    <NextIntlClientProvider locale="en" messages={{ agents: messages, common }}>
       <ToastProvider>{ui}</ToastProvider>
     </NextIntlClientProvider>,
   );
@@ -48,7 +49,7 @@ describe("A2 Agent Editor (smoke)", () => {
 
   it("keeps unsaved edits on re-render and resets the form when switching agents", () => {
     const view = (agent: Agent) => (
-      <NextIntlClientProvider locale="en" messages={{ agents: messages }}>
+      <NextIntlClientProvider locale="en" messages={{ agents: messages, common }}>
         <ToastProvider>
           <AgentEditor agent={agent} tab="config" onTab={() => {}} />
         </ToastProvider>

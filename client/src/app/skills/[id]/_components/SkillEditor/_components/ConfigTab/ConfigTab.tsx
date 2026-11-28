@@ -8,7 +8,7 @@ import { useUpdateSkill, type UpdateSkillInput } from "@/lib/hooks/skills";
 import { useToast } from "@/lib/toast";
 import { ApiError } from "@/lib/api";
 import { SKILL_TYPES } from "@/lib/skill-type";
-import { BodyEditor } from "./_components/BodyEditor";
+import { FileEditor } from "@/components/file-editor";
 import { s } from "./styles";
 
 /** Config tab — name/description/type/body + enabled. Seeded from `skill` once;
@@ -93,7 +93,7 @@ export function ConfigTab({ skill }: { skill: Skill }) {
         <SelectInput value={type} onChange={(v) => setType(v as SkillType)} options={typeOptions} />
       </FormField>
       <FormField label={t("config.body")} required>
-        <BodyEditor fileName={`${name || skill.name}.md`} value={body} onChange={setBody} dirty={bodyDirty} />
+        <FileEditor fileName={`${name || skill.name}.md`} value={body} onChange={setBody} dirty={bodyDirty} />
       </FormField>
       {bodyDirty && (
         <FormField label={t("config.changeNote")}>

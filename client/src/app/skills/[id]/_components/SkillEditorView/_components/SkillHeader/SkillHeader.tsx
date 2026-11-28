@@ -5,8 +5,9 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Badge, Button, Dropdown, Icon, IconBtn, Modal } from "@devdigest/ui";
+import { Badge, Dropdown, Icon, IconBtn } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
+import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { useDeleteSkill } from "@/lib/hooks/skills";
 import { SKILL_TYPE_COLORS } from "@/lib/skill-type";
 import { s } from "./styles";
@@ -17,8 +18,6 @@ export function SkillHeader({ skill }: { skill: Skill }) {
   const del = useDeleteSkill();
   const [confirming, setConfirming] = React.useState(false);
   const type = SKILL_TYPE_COLORS[skill.type];
-
-  const remove = () => del.mutate(skill.id, { onSuccess: () => router.push("/skills") });
 
   return (
     <div style={s.header}>
@@ -41,23 +40,13 @@ export function SkillHeader({ skill }: { skill: Skill }) {
         />
       </div>
       {confirming && (
-        <Modal
-          width={440}
+        <ConfirmDeleteModal
           title={t("editor.deleteTitle")}
+          body={t("editor.deleteBody", { name: skill.name })}
+          pending={del.isPending}
           onClose={() => setConfirming(false)}
-          footer={
-            <div style={s.footer}>
-              <Button kind="ghost" onClick={() => setConfirming(false)}>
-                {t("editor.cancel")}
-              </Button>
-              <Button kind="danger" icon="Trash" onClick={remove} disabled={del.isPending}>
-                {del.isPending ? t("editor.deleting") : t("editor.deleteConfirm")}
-              </Button>
-            </div>
-          }
-        >
-          <div style={s.body}>{t("editor.deleteBody", { name: skill.name })}</div>
-        </Modal>
+          onConfirm={() => del.mutate(skill.id, { onSuccess: () => router.push("/skills") })}
+        />
       )}
     </div>
   );

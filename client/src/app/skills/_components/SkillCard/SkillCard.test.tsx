@@ -29,14 +29,17 @@ describe("SkillCard", () => {
     expect(screen.getByText("71% pull")).toBeInTheDocument();
     expect(screen.getByText("— accept")).toBeInTheDocument();
     expect(screen.getByText("Manual")).toBeInTheDocument();
+    expect(screen.getByText(`v${SKILL.version}`)).toBeInTheDocument();
   });
 
-  it("delete asks for confirmation, then DELETEs without opening the card", async () => {
+  it("delete asks for confirmation in a modal, then DELETEs without opening the card", async () => {
     const fetch = mockFetch({ [`DELETE /skills/${SKILL.id}`]: () => ({ json: { ok: true } }) });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const onClick = vi.fn();
     renderSkills(<SkillCard skill={SKILL} onClick={onClick} active />);
     fireEvent.click(screen.getByRole("button", { name: "Delete skill" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Delete skill?");
+    expect(calls(fetch)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(calls(fetch)).toContain(`DELETE /skills/${SKILL.id}`));
     expect(onClick).not.toHaveBeenCalled();
     await waitFor(() => expect(push).toHaveBeenCalledWith("/skills"));
@@ -44,9 +47,12 @@ describe("SkillCard", () => {
 
   it("cancelling the confirmation deletes nothing", () => {
     const fetch = mockFetch({});
-    vi.spyOn(window, "confirm").mockReturnValue(false);
-    renderSkills(<SkillCard skill={SKILL} />);
+    const onClick = vi.fn();
+    renderSkills(<SkillCard skill={SKILL} onClick={onClick} />);
     fireEvent.click(screen.getByRole("button", { name: "Delete skill" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls(fetch)).toEqual([]);
+    expect(onClick).not.toHaveBeenCalled();
   });
 });

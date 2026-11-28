@@ -52,7 +52,7 @@ API: [`server/specs/skills.md`](../../server/specs/skills.md).
   Each card shows:
   - a type-colored icon and the monospace name;
   - an Enabled `Toggle` (global, `PUT { enabled }`, does not open the card);
-  - a trash button, as on AgentCard: confirm → `DELETE /skills/:id` (deleting the open
+  - a trash button, as on AgentCard: `ConfirmDeleteModal` (src/components) → `DELETE /skills/:id` (deleting the open
     skill returns to `/skills`);
   - a 2-line description;
   - a type badge (rubric = blue, convention = green, security = red, custom = grey);
@@ -61,8 +61,9 @@ API: [`server/specs/skills.md`](../../server/specs/skills.md).
     agent card's accept %). A `null` rate is shown as `—`.
   A disabled skill's card is dimmed. The active card is highlighted.
 - **C4. Create.** `CreateSkillModal` (pattern of `CreateAgentModal`) asks for name,
-  description and type. The body is prefilled with a `# <name>` template. After
-  `POST /skills` it navigates to `/skills/[id]?tab=config`.
+  description, type and the markdown **body** (like the agent's system prompt); Create
+  is enabled only when name, description and body are filled. After `POST /skills` it
+  navigates to `/skills/[id]?tab=config`.
 - **C5. Header.** Sparkles icon, monospace name, type badge, `vN` chip, and Delete in an
   overflow menu. Delete asks for confirmation in a `Modal` (no `window.confirm`) and then
   goes to `/skills`.
@@ -159,7 +160,7 @@ API: [`server/specs/skills.md`](../../server/specs/skills.md).
    app/skills/_components/SkillsSidebar/     (list beside the editor)
    app/skills/[id]/page.tsx                  → SkillEditorView (sidebar + header + SkillEditor)
    app/skills/[id]/_components/SkillEditor/  (TABS in constants.ts)
-     _components/ConfigTab/  (+ BodyEditor with gutter)
+     _components/ConfigTab/  (body via src/components/file-editor — also used for the agent system prompt)
      _components/PreviewTab/
      _components/StatsTab/   (+ helpers.ts: formatRate, toDonutSegments)
      _components/VersionsTab/ (+ VersionDiffModal, helpers.ts: lineDiff)

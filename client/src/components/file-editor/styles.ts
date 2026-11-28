@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 /** Line height shared by the gutter and the textarea so numbers stay aligned. */
 const LINE = "21px";
 
-/** Co-located styles for BodyEditor. */
+/** Co-located styles for FileEditor. */
 export const s = {
   box: {
     border: "1px solid var(--border-strong)",

@@ -6,11 +6,12 @@ import { Badge, Icon } from "@devdigest/ui";
 import { estimateTokens } from "@/lib/skill-type";
 import { s } from "./styles";
 
-/** File-style markdown body editor: header (file name, unsaved, tokens) and a
+/** File-style text editor (skill body, agent system prompt): header (file name,
+    unsaved, tokens) and a
     monospace textarea with a line-number gutter that scrolls with it.
     Lines don't wrap (white-space: pre) so gutter rows stay aligned. */
 // shortcut: no markdown syntax highlighting; swap in a code editor if users ask
-export function BodyEditor({
+export function FileEditor({
   fileName,
   value,
   onChange,
@@ -21,7 +22,7 @@ export function BodyEditor({
   onChange: (v: string) => void;
   dirty: boolean;
 }) {
-  const t = useTranslations("skills");
+  const t = useTranslations("common");
   const gutter = React.useRef<HTMLDivElement>(null);
   const lines = value.split("\n").length;
 
@@ -32,9 +33,9 @@ export function BodyEditor({
         <span className="mono" style={s.fileName}>
           {fileName}
         </span>
-        {dirty && <Badge color="var(--warn)" bg="var(--warn-bg)">{t("config.unsaved")}</Badge>}
+        {dirty && <Badge color="var(--warn)" bg="var(--warn-bg)">{t("editor.unsaved")}</Badge>}
         <span className="mono" style={s.tokens}>
-          {t("config.tokens", { count: estimateTokens(value) })}
+          {t("editor.tokens", { count: estimateTokens(value) })}
         </span>
       </div>
       <div style={s.editor}>

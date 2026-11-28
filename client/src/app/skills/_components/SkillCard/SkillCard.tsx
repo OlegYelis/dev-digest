@@ -1,5 +1,5 @@
 /* SkillCard — grid/sidebar card: type icon + mono name, enabled toggle, delete
-   (same as AgentCard), 2-line description, type + source badges, and agents /
+   (same as AgentCard), 2-line description, type + version + source badges, and agents /
    pull / accept footer. */
 "use client";
 
@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Badge, Icon, Toggle } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
+import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { useDeleteSkill } from "@/lib/hooks/skills";
 import { SKILL_TYPE_COLORS } from "@/lib/skill-type";
 import { formatRate } from "@/app/skills/helpers";
@@ -28,6 +29,7 @@ export function SkillCard({
   const t = useTranslations("skills");
   const router = useRouter();
   const del = useDeleteSkill();
+  const [confirming, setConfirming] = React.useState(false);
   const type = SKILL_TYPE_COLORS[skill.type];
   const SourceIcon = Icon[SOURCE_ICON[skill.source]];
   return (
@@ -47,9 +49,7 @@ export function SkillCard({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            if (!window.confirm(t("card.deleteConfirm", { name: skill.name }))) return;
-            // Deleting the skill that is open in the editor → back to the list.
-            del.mutate(skill.id, { onSuccess: () => active && router.push("/skills") });
+            setConfirming(true);
           }}
           disabled={del.isPending}
           title={t("card.delete")}
@@ -59,10 +59,23 @@ export function SkillCard({
           <Icon.Trash size={14} style={del.isPending ? s.spin : undefined} />
         </button>
       </div>
+      {confirming && (
+        <ConfirmDeleteModal
+          title={t("editor.deleteTitle")}
+          body={t("editor.deleteBody", { name: skill.name })}
+          pending={del.isPending}
+          onClose={() => setConfirming(false)}
+          // Deleting the skill that is open in the editor → back to the list.
+          onConfirm={() => del.mutate(skill.id, { onSuccess: () => active && router.push("/skills") })}
+        />
+      )}
       <div style={s.description}>{skill.description || t("card.noDescription")}</div>
       <div style={s.badges}>
         <Badge color={type.color} bg={type.bg} mono>
           {t(`listItem.type.${skill.type}`)}
+        </Badge>
+        <Badge icon="GitCommit" mono>
+          {t("editor.version", { version: skill.version })}
         </Badge>
         <span style={s.source}>
           <SourceIcon size={12} />

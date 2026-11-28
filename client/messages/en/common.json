@@ -6,12 +6,14 @@
     "close": "Close",
     "import": "Import",
     "export": "Export",
-    "run": "Run"
+    "run": "Run",
+    "delete": "Delete"
   },
   "states": {
     "loading": "Loading…",
     "empty": "Nothing here yet",
-    "error": "Something went wrong"
+    "error": "Something went wrong",
+    "deleting": "Deleting…"
   },
   "repoNotFound": {
     "title": "No repo selected",
@@ -26,5 +28,9 @@
     "title": "Page not found",
     "body": "There's nothing at this address — the link may be stale.",
     "cta": "Go to DevDigest"
+  },
+  "editor": {
+    "unsaved": "unsaved",
+    "tokens": "{count} tokens"
   }
 }
