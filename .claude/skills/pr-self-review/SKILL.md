@@ -2,6 +2,7 @@
 name: pr-self-review
 version: "1.0.0"
 description: "Local pre-PR self-review for DevDigest: collects every local change against main (commits, staged, unstaged, untracked), routes each file to the repo's review skills (frontend skills on client/, backend architecture skills on server/ and reviewer-core/, security/typescript/zod on both), runs one reviewer agent per skill, verifies CRITICAL findings and records a verdict. A hook blocks git push, gh pr create and gh pr merge until the current diff has a full PASS. Use when the user says /pr-self-review, 'self review', 'review my changes before the PR', 'is this ready to push', or when the pr-self-review gate blocked a push/PR — even if they only say 'check my changes'."
+disable-model-invocation: true
 ---
 
 # PR self-review

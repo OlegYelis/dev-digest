@@ -6,7 +6,7 @@ import { loadConfig } from '../src/platform/config.js';
 import { seed } from '../src/db/seed.js';
 import { MockLLMProvider, MockEmbedder, MockGitClient } from '../src/adapters/mocks.js';
 import * as t from '../src/db/schema.js';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Review } from '@devdigest/shared';
 
 const hasDocker = await dockerAvailable();
@@ -234,6 +234,80 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     });
 
     await app.close();
+  });
+
+  it('injects only checked + globally enabled skills: prompt, run log, agent_run_skills', async () => {
+    const app = await appWith(REVIEW_FIXTURE);
+    const db = pg.handle.db;
+    const { pr } = await setupRepoAndPr(db, workspaceId);
+    const agent = (
+      await app.inject({
+        method: 'POST',
+        url: '/agents',
+        payload: { name: 'SkillAgent', provider: 'openai', model: 'gpt-4.1', system_prompt: 'skills' },
+      })
+    ).json();
+    const [on, off] = await db
+      .insert(t.skills)
+      .values([
+        { workspaceId, name: 'it-on', description: 'On desc', type: 'rubric', source: 'manual', body: 'On body', version: 3 },
+        { workspaceId, name: 'it-off', description: 'Off desc', type: 'rubric', source: 'manual', body: 'Off body', enabled: false },
+        { workspaceId, name: 'it-unchecked', description: 'U desc', type: 'rubric', source: 'manual', body: 'U body' },
+      ])
+      .returning();
+    const unchecked = (await db.select().from(t.skills).where(eq(t.skills.name, 'it-unchecked')))[0]!;
+    await db.insert(t.agentSkills).values([
+      { agentId: agent.id, skillId: off!.id, order: 0 },
+      { agentId: agent.id, skillId: unchecked.id, order: 1, enabled: false },
+      { agentId: agent.id, skillId: on!.id, order: 2 },
+    ]);
+
+    const body = (
+      await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } })
+    ).json();
+    await waitForPrRuns(db, pr.id, { expected: 1 });
+    const runId = body.runs[0].run_id;
+    const trace = (await app.inject({ method: 'GET', url: `/runs/${runId}/trace` })).json();
+
+    expect(trace.prompt_assembly.skills).toBe('### Skill: it-on\nOn desc\n\nOn body');
+    expect(trace.prompt_assembly.system).toContain('## Skills');
+    expect(trace.prompt_assembly.system).not.toContain('it-off');
+    expect(trace.prompt_assembly.system).not.toContain('it-unchecked');
+    const skillEvents = trace.log.filter((e: { msg: string }) => e.msg.startsWith('Skills:'));
+    expect(skillEvents).toHaveLength(1);
+    expect(skillEvents[0].msg).toMatch(/^Skills: it-on \(~\d+ tokens\)$/);
+
+    const rows = await db.select().from(t.agentRunSkills).where(eq(t.agentRunSkills.runId, runId));
+    expect(rows).toEqual([{ runId, skillId: on!.id, skillVersion: 3, order: 0 }]);
+    await app.close();
+  });
+
+  it('seed is idempotent for the Test Quality Reviewer and its skills', async () => {
+    const db = pg.handle.db;
+    await seed(db);
+    await seed(db);
+    const agents = await db
+      .select()
+      .from(t.agents)
+      .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, 'Test Quality Reviewer')));
+    expect(agents).toHaveLength(1);
+    const links = await db
+      .select({ name: t.skills.name, order: t.agentSkills.order })
+      .from(t.agentSkills)
+      .innerJoin(t.skills, eq(t.skills.id, t.agentSkills.skillId))
+      .where(eq(t.agentSkills.agentId, agents[0]!.id))
+      .orderBy(t.agentSkills.order);
+    expect(links).toEqual([
+      { name: 'branch-coverage-gate', order: 0 },
+      { name: 'corner-case-checklist', order: 1 },
+      { name: 'mocking-discipline', order: 2 },
+    ]);
+    const versions = await db
+      .select()
+      .from(t.skillVersions)
+      .innerJoin(t.skills, eq(t.skills.id, t.skillVersions.skillId))
+      .where(eq(t.skills.workspaceId, workspaceId));
+    expect(versions.filter((v) => v.skills.name === 'branch-coverage-gate')).toHaveLength(1);
   });
 
   it('dual-provider structured output: anthropic provider returns the same Review shape', async () => {

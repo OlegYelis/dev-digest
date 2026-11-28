@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button, Dropdown } from "@devdigest/ui";
 import { useAgents, useUpdateAgent } from "@/lib/hooks/agents";
+import { useSkills } from "@/lib/hooks/skills";
 import { AgentCard } from "@/app/agents/_components/AgentCard";
 import { s } from "./styles";
 
@@ -15,6 +16,7 @@ export function AgentsSidebar({ activeId, tab }: { activeId: string; tab: string
   const router = useRouter();
   const { data: agents } = useAgents();
   const update = useUpdateAgent();
+  const { data: skills } = useSkills();
 
   return (
     <div style={s.wrap}>
@@ -38,6 +40,7 @@ export function AgentsSidebar({ activeId, tab }: { activeId: string; tab: string
           <AgentCard
             key={a.id}
             ag={a}
+            skillCount={skills?.filter((sk) => sk.agents.some((x) => x.id === a.id)).length}
             active={a.id === activeId}
             onClick={() => router.push(`/agents/${a.id}?tab=${tab}`)}
             onToggle={(enabled) => update.mutate({ id: a.id, patch: { enabled } })}

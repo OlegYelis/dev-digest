@@ -115,7 +115,7 @@ export type MemoryItem = z.infer<typeof MemoryItem>;
 export const SkillType = z.enum(['rubric', 'convention', 'security', 'custom']);
 export type SkillType = z.infer<typeof SkillType>;
 
-export const SkillSource = z.enum(['manual', 'imported_url', 'extracted', 'community']);
+export const SkillSource = z.enum(['manual', 'imported', 'imported_url', 'extracted', 'community']);
 export type SkillSource = z.infer<typeof SkillSource>;
 
 export const Skill = z.object({
@@ -128,8 +128,46 @@ export const Skill = z.object({
   enabled: z.boolean(),
   version: z.number().int(),
   evidence_files: z.array(z.string()).nullish(),
+  /** Agents currently linked to this skill, sorted by name. */
+  agents: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  /** Last-30d share of linked agents' runs that had this skill injected; null = no runs. */
+  pull_rate: z.number().nullish(),
+  /** Last-30d accepted / (accepted + dismissed) over findings from runs with this skill. */
+  accept_rate: z.number().nullish(),
 });
 export type Skill = z.infer<typeof Skill>;
+
+/** Immutable body snapshot (Versions tab). Newest first from the API. */
+export const SkillVersion = z.object({
+  version: z.number().int(),
+  body: z.string(),
+  message: z.string().nullable(),
+  created_at: z.string(),
+});
+export type SkillVersion = z.infer<typeof SkillVersion>;
+
+/** Per-skill stats over the last 30 days. Findings are attributed by co-occurrence:
+    a finding counts if the skill was in the prompt of the run that produced it. */
+export const SkillStats = z.object({
+  used_by: z.array(z.object({ id: z.string(), name: z.string() })),
+  runs_30d: z.number().int(),
+  pull_rate: z.number().nullable(),
+  findings_30d: z.number().int(),
+  accept_rate: z.number().nullable(),
+  by_category: z.array(z.object({ category: z.string(), count: z.number().int() })),
+});
+export type SkillStats = z.infer<typeof SkillStats>;
+
+/** Result of parsing an uploaded .md / .zip — nothing is stored until the user confirms. */
+export const SkillImportPreview = z.object({
+  name: z.string(),
+  description: z.string(),
+  type: SkillType,
+  body: z.string(),
+  /** Archive entries that were NOT imported (never extracted, never executed). */
+  ignored_files: z.array(z.string()),
+});
+export type SkillImportPreview = z.infer<typeof SkillImportPreview>;
 
 export const CommunitySkill = z.object({
   name: z.string(),
@@ -195,6 +233,8 @@ export const AgentSkillLink = z.object({
   agent_id: z.string(),
   skill_id: z.string(),
   order: z.number().int(),
+  /** Unchecked links keep their position in the agent's list but are not injected. */
+  enabled: z.boolean().default(true),
 });
 export type AgentSkillLink = z.infer<typeof AgentSkillLink>;
 

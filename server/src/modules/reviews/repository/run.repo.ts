@@ -188,3 +188,15 @@ export async function getRunTrace(db: Db, runId: string): Promise<RunTrace | und
   const [row] = await db.select().from(t.runTraces).where(eq(t.runTraces.runId, runId));
   return row ? (row.trace as RunTrace) : undefined;
 }
+
+// ---- run ↔ skill record (S11) ----------------------------------------------
+
+export type RunSkillRow = { skillId: string; skillVersion: number; order: number };
+
+export async function recordRunSkills(db: Db, runId: string, rows: RunSkillRow[]): Promise<void> {
+  if (rows.length === 0) return;
+  await db
+    .insert(t.agentRunSkills)
+    .values(rows.map((r) => ({ runId, ...r })))
+    .onConflictDoNothing();
+}

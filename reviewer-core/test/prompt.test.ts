@@ -64,3 +64,27 @@ describe('assemblePrompt — ## PR description', () => {
     expect((assembly.pr_description as string).length).toBe(4000);
   });
 });
+
+describe('assemblePrompt — ## Skills (system message)', () => {
+  it('puts skill blocks in the system message, in order, before the guard', () => {
+    const { messages, assembly } = assemblePrompt({
+      system: 'AGENT-SYS',
+      diff: 'DIFF',
+      skills: ['### Skill: a\nA-BODY', '### Skill: b\nB-BODY'],
+    });
+    const sys = messages[0]!.content;
+    expect(sys.startsWith('AGENT-SYS\n\n## Skills\n### Skill: a')).toBe(true);
+    expect(sys.indexOf('A-BODY')).toBeLessThan(sys.indexOf('B-BODY'));
+    expect(sys.indexOf('B-BODY')).toBeLessThan(sys.indexOf('<untrusted>'));
+    expect(messages[1]!.content).not.toContain('Skills');
+    expect(assembly.skills).toBe('### Skill: a\nA-BODY\n\n### Skill: b\nB-BODY');
+  });
+
+  it('leaves the prompt unchanged when there are no skills', () => {
+    const none = assemblePrompt({ system: 'S', diff: 'D' });
+    const empty = assemblePrompt({ system: 'S', diff: 'D', skills: [] });
+    expect(empty.messages).toEqual(none.messages);
+    expect(none.assembly.skills).toBeNull();
+    expect(none.messages[0]!.content).not.toContain('## Skills');
+  });
+});

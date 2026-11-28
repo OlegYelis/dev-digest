@@ -9,10 +9,12 @@ If Claude keeps getting it wrong anyway, promote it to `reviewer-core/AGENTS.md`
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-11-28 — Linked skills go in the SYSTEM message (`agent prompt → ## Skills → INJECTION_GUARD`, guard last), not the user message — they are trusted agent instructions; no skills must leave the prompt byte-identical (src/prompt.ts › assemblePrompt; mirrored in docs/agent-prompts/README.md).
 
 ## Tool & Library Notes
 
 ## Recurring Errors & Fixes
+- 2026-11-28 — `npx vitest run` on Linux failed with "Cannot find module @rollup/rollup-linux-x64-gnu" (node_modules installed on Windows) — `npm i --no-save @rollup/rollup-linux-x64-gnu@<rollup ver> @esbuild/linux-x64@<esbuild ver>` fixed it and the suite passed 25/25; `npm test` swallowed the error (only printed the stack), so run vitest directly to see it (reviewer-core/node_modules).
 
 ## Session Notes
 

@@ -45,7 +45,8 @@ export function SelectInput({
           const v = typeof o === "string" ? o : o.value;
           const l = typeof o === "string" ? o : o.label;
           return (
-            <option key={v} value={v}>
+            // The native option popup ignores the select's transparent bg — theme it explicitly.
+            <option key={v} value={v} style={{ background: "var(--bg-elevated)", color: "var(--text-primary)" }}>
               {l}
             </option>
           );
