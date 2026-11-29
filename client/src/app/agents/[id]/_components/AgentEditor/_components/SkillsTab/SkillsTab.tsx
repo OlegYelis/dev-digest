@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Checkbox, ErrorState, Icon, Skeleton } from "@devdigest/ui";
 import { useAgentSkills, useSetAgentSkills, useSkills } from "@/lib/hooks/skills";
 import { SKILL_TYPE_COLORS } from "@/lib/skill-type";
+import { InjectionBadge } from "@/components/injection-badge";
 import { buildRows, move, toItems, toggle, type SkillRow } from "./helpers";
 import { s } from "./styles";
 
@@ -77,7 +78,7 @@ export function SkillsTab({ agentId }: { agentId: string }) {
             <div
               key={skill.id}
               data-testid={`skill-row-${skill.name}`}
-              style={s.row(linked)}
+              style={s.row(linked, skill.injection.length > 0)}
               draggable
               onDragStart={() => (dragFrom.current = idx)}
               onDragOver={(e) => e.preventDefault()}
@@ -91,6 +92,7 @@ export function SkillsTab({ agentId }: { agentId: string }) {
               </span>
               <Checkbox
                 checked={linked}
+                disabled={skill.injection.length > 0}
                 onChange={() => save(toggle(rows, skill.id))}
                 label={
                   <span className="mono" style={s.name}>
@@ -103,6 +105,7 @@ export function SkillsTab({ agentId }: { agentId: string }) {
                 <Badge color={colors.color} bg={colors.bg}>
                   {skill.type}
                 </Badge>
+                <InjectionBadge rules={skill.injection} />
               </div>
             </div>
           );

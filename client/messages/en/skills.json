@@ -87,7 +87,7 @@
       "manual": "Manual",
       "extracted": "Extracted",
       "community": "Community",
-      "imported_url": "Imported",
+      "imported_url": "Imported (URL)",
       "imported": "Imported"
     }
   },
@@ -194,15 +194,38 @@
     "loadError": "Could not load versions."
   },
   "import": {
-    "title": "Import skill from file",
-    "subtitle": "A .md file, or a .zip with a SKILL.md",
+    "fileTitle": "Import skill from file",
+    "fileSubtitle": "A .md file, or a .zip with a SKILL.md",
+    "urlTitle": "Import skill from URL",
+    "urlSubtitle": "A link to a SKILL.md / .md file or a .zip (GitHub links are fine)",
+    "reviewTitle": "Review imported skill",
+    "reviewSubtitle": "Nothing is saved until you confirm. Edit anything before saving.",
     "fileLabel": "Skill file",
     "fileHint": "Accepted: .md, .zip. Parsed on the server; nothing is saved until you confirm.",
+    "urlLabel": "Skill URL",
+    "urlHint": "Fetched on the server (public hosts only, 1 MB max) and scanned for prompt injection.",
+    "urlPlaceholder": "https://github.com/org/repo/blob/main/skills/my-skill/SKILL.md",
+    "fetch": "Fetch",
     "reading": "Reading…",
-    "bodyLabel": "Skill body (read-only)",
     "save": "Save skill",
     "saving": "Saving…",
-    "cancel": "Cancel",
-    "chooseAnother": "Choose another file"
+    "cancel": "Cancel"
+  },
+  "injection": {
+    "bannerTitle": "Injection detected — do not enable",
+    "bannerBody": "This skill contains prompt injection patterns. It has been automatically blocked and is never added to a review prompt.",
+    "importTitle": "Injection detected",
+    "importBody": "This skill contains prompt injection patterns. If you save it anyway it is created disabled and blocked from every agent run.",
+    "blocked": "blocked — injection detected",
+    "saveAnyway": "Save anyway",
+    "rules": {
+      "instruction_override": "Tries to override previous instructions",
+      "role_hijack": "Tries to change the assistant's role or lift restrictions",
+      "prompt_exfiltration": "Asks to reveal system prompts or agent configuration",
+      "safety_bypass": "Tries to bypass safety guidelines",
+      "forced_verdict": "Forces a verdict (always approve / suppress security findings)",
+      "fake_role_marker": "Contains fake SYSTEM/assistant role markers",
+      "hidden_unicode": "Contains invisible Unicode characters"
+    }
   }
 }

@@ -32,5 +32,8 @@
   "editor": {
     "unsaved": "unsaved",
     "tokens": "{count} tokens"
+  },
+  "injection": {
+    "badge": "Injection detected"
   }
 }

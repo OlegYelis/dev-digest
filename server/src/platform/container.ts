@@ -22,6 +22,7 @@ import { OpenAIEmbedder } from '../adapters/embedder/openai.js';
 import { OpenRouterProvider } from '@devdigest/reviewer-core';
 import { estimateCost } from '../adapters/llm/pricing.js';
 import { PriceBook } from './price-book.js';
+import { fetchPublicUrl, type UrlFetcher } from '../adapters/http/url-fetcher.js';
 import { ConfigError } from './errors.js';
 import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
@@ -53,6 +54,8 @@ export interface ContainerOverrides {
   /** repo-intel T3 adapters — only the indexer pipeline reads these. */
   depgraph?: DepGraph;
   tokenizer?: Tokenizer;
+  /** Skill import by URL — tests inject a canned response. */
+  fetchUrl?: UrlFetcher;
 }
 
 export class Container {
@@ -94,6 +97,11 @@ export class Container {
       getToken: () => this.secrets.get('GITHUB_TOKEN'),
     });
     return this._git;
+  }
+
+  /** Public-URL download with an SSRF guard (skill import by URL). */
+  get fetchUrl(): UrlFetcher {
+    return this.overrides.fetchUrl ?? fetchPublicUrl;
   }
 
   get agentsRepo(): AgentsRepository {

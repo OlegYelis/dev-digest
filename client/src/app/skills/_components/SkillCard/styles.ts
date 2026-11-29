@@ -2,11 +2,11 @@ import type { CSSProperties } from "react";
 
 /** Co-located styles for SkillCard. */
 export const s = {
-  card: (active: boolean, enabled: boolean): CSSProperties => ({
+  card: (active: boolean, enabled: boolean, flagged = false): CSSProperties => ({
     padding: 14,
     borderRadius: 8,
     cursor: "pointer",
-    border: "1px solid " + (active ? "var(--border-strong)" : "var(--border)"),
+    border: "1px solid " + (flagged ? "var(--crit)" : active ? "var(--border-strong)" : "var(--border)"),
     background: active ? "var(--bg-hover)" : "var(--bg-elevated)",
     opacity: enabled ? 1 : 0.6,
     marginBottom: 10,
@@ -25,7 +25,8 @@ export const s = {
   name: {
     fontSize: 14,
     fontWeight: 600,
-    flex: 1,
+    flex: "0 1 auto",
+    minWidth: 64,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -40,7 +41,7 @@ export const s = {
     WebkitBoxOrient: "vertical",
     overflow: "hidden",
   } satisfies CSSProperties,
-  badges: { display: "flex", alignItems: "center", gap: 8 } satisfies CSSProperties,
+  badges: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 } satisfies CSSProperties,
   source: {
     display: "inline-flex",
     alignItems: "center",
@@ -58,6 +59,9 @@ export const s = {
     color: "var(--text-muted)",
   } satisfies CSSProperties,
   accept: { color: "var(--ok)" } satisfies CSSProperties,
+  blocked: { fontSize: 12, fontWeight: 600, color: "var(--crit)", whiteSpace: "nowrap" } satisfies CSSProperties,
+  noShrink: { flexShrink: 0 } satisfies CSSProperties,
+  spacer: { flex: 1 } satisfies CSSProperties,
   deleteBtn: (pending: boolean): CSSProperties => ({
     background: "none",
     border: "none",
@@ -65,6 +69,7 @@ export const s = {
     color: "var(--text-muted)",
     display: "inline-flex",
     padding: 4,
+    flexShrink: 0,
   }),
   spin: { animation: "ddspin 1s linear infinite" } satisfies CSSProperties,
 } as const;

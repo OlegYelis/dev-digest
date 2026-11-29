@@ -212,7 +212,17 @@ API: [`server/specs/skills.md`](../../server/specs/skills.md).
 ## Out of scope
 - The Evals tab and "Run on evals".
 - Trend sparklines and deltas on the stat tiles, and windows other than 30 days.
-- Import by URL and the community catalog.
+- The community catalog.
+
+## Addendum — import by URL + injection scan
+- Add Skill → Create / Import from file / Import from URL. Both imports are a small
+  `ImportSkillModal` (file picker or URL + Fetch) that opens the result in `CreateSkillModal`
+  (same form as a manual create, prefilled; untrusted notice; ignored files). The old drawer is gone.
+- `Skill.injection` / `SkillImportPreview.injection` (rule ids, [] = clean) drive the red UI:
+  import modal alert + "Save anyway"; card red border + `InjectionBadge` + "blocked — injection
+  detected"; skill page full-width banner + badge; agent Skills tab row red border + badge.
+- Agent Skills tab: a flagged skill's checkbox is disabled and `buildRows` treats it as unchecked,
+  so the next save also unchecks a skill that was flagged after being linked.
 - Markdown syntax highlighting in the body editor.
 - Per-agent overrides of skill text.
 - The agent editor's Evals/Stats/CI tabs.

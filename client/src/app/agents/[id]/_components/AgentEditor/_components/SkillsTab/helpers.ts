@@ -12,14 +12,16 @@ export interface SkillListItem {
   enabled: boolean;
 }
 
-/** The agent's saved list in `order` (checked + unchecked), then never-listed skills by name. */
+/** The agent's saved list in `order` (checked + unchecked), then never-listed skills by name.
+    A skill flagged by the injection scan is always unchecked (the server refuses to check it),
+    so the next save also unchecks a skill that got flagged after it was linked. */
 export function buildRows(skills: Skill[], links: AgentSkillLink[]): SkillRow[] {
   const byId = new Map(skills.map((sk) => [sk.id, sk]));
   const listed = [...links]
     .sort((a, b) => a.order - b.order)
     .flatMap((l) => {
       const skill = byId.get(l.skill_id);
-      return skill ? [{ skill, linked: l.enabled }] : [];
+      return skill ? [{ skill, linked: l.enabled && skill.injection.length === 0 }] : [];
     });
   const listedIds = new Set(links.map((l) => l.skill_id));
   const rest = skills

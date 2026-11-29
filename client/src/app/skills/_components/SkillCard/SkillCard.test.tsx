@@ -32,6 +32,13 @@ describe("SkillCard", () => {
     expect(screen.getByText(`v${SKILL.version}`)).toBeInTheDocument();
   });
 
+  it("a skill flagged by the injection scan shows the badge and 'blocked' note", () => {
+    renderSkills(<SkillCard skill={{ ...SKILL, source: "imported_url", injection: ["role_hijack"] }} />);
+    expect(screen.getByText("Injection detected")).toBeInTheDocument();
+    expect(screen.getByText("blocked — injection detected")).toBeInTheDocument();
+    expect(screen.getByText("Imported (URL)")).toBeInTheDocument();
+  });
+
   it("delete asks for confirmation in a modal, then DELETEs without opening the card", async () => {
     const fetch = mockFetch({ [`DELETE /skills/${SKILL.id}`]: () => ({ json: { ok: true } }) });
     const onClick = vi.fn();

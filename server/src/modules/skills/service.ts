@@ -7,6 +7,7 @@ import type {
   SkillType,
   SkillVersion,
 } from '@devdigest/shared';
+import { scanForInjection } from '@devdigest/reviewer-core';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import { SkillsRepository } from './repository.js';
 import { acceptRate, pullRate, toSkillDto, toSkillVersionDto } from './helpers.js';
@@ -47,7 +48,7 @@ const notFound = () => new NotFoundError('Skill not found');
 export class SkillsService {
   private repo: SkillsRepository;
 
-  constructor(container: Container) {
+  constructor(private container: Container) {
     this.repo = new SkillsRepository(container.db);
   }
 
@@ -80,7 +81,8 @@ export class SkillsService {
         type: input.type,
         source: input.source ?? 'manual',
         body: input.body,
-        enabled: input.enabled,
+        // A flagged skill starts disabled whatever the client asked (it is also never injected).
+        enabled: scanForInjection(input.name, input.description, input.body).length ? false : input.enabled,
         evidenceFiles: input.evidence_files,
       },
       input.message || INITIAL_VERSION_MESSAGE,
@@ -151,6 +153,20 @@ export class SkillsService {
       accept_rate: acceptRate(c),
       by_category: byCategory,
     };
+  }
+
+  /** Import by URL: download (SSRF-guarded, size-capped), then the same parse + scan as a file. */
+  async previewImportUrl(url: string): Promise<SkillImportPreview> {
+    const { filename, bytes } = await this.container.fetchUrl(url, MAX_IMPORT_UPLOAD_BYTES);
+    if (bytes.length === 0) throw new AppError('invalid_import', 'The URL returned an empty file', 400);
+    // Raw links often have no extension (or .txt) — treat anything but .zip as markdown.
+    const name = /\.(md|zip)$/i.test(filename) ? filename : `${filename.replace(/\.[^.]*$/, '') || 'SKILL'}.md`;
+    try {
+      return previewSkillImport(name, bytes);
+    } catch (err) {
+      if (err instanceof SkillImportError) throw new AppError('invalid_import', err.message, 400);
+      throw err;
+    }
   }
 
   /** S6/S7 — parse an upload in memory; nothing is stored. */

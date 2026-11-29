@@ -1,6 +1,6 @@
 import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
-import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
+import { reviewPullRequest, countBlockers, scanForInjection } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
@@ -326,9 +326,13 @@ export class ReviewRunExecutor {
    */
   private async loadSkills(agentId: string, runId: string, runLog: RunLogger): Promise<string[]> {
     // Checked in the agent's Skills tab AND globally enabled.
-    const enabled = (await this.agents.linkedSkills(agentId))
+    const checked = (await this.agents.linkedSkills(agentId))
       .filter((l) => l.enabled && l.skill.enabled)
       .map((l) => l.skill);
+    // Skills flagged by the injection scan are blocked even when enabled.
+    const flagged = checked.filter((s) => scanForInjection(s.name, s.description, s.body).length);
+    if (flagged.length) runLog.info(`Skills blocked (injection detected): ${flagged.map((s) => s.name).join(', ')}`);
+    const enabled = checked.filter((s) => !flagged.includes(s));
     if (enabled.length === 0) return [];
     const blocks = enabled.map((s) => `### Skill: ${s.name}\n${s.description}\n\n${s.body}`);
     const data = enabled.map((s, i) => ({

@@ -1,1 +1,1 @@
-export { CreateSkillModal, CreateSkillModal as default } from "./CreateSkillModal";
+export { CreateSkillModal, CreateSkillModal as default, type ImportedSkill } from "./CreateSkillModal";

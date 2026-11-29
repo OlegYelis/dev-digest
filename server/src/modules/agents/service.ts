@@ -8,7 +8,8 @@ import type {
   Provider,
   ReviewStrategy,
 } from '@devdigest/shared';
-import { NotFoundError } from '../../platform/errors.js';
+import { scanForInjection } from '@devdigest/reviewer-core';
+import { AppError, NotFoundError } from '../../platform/errors.js';
 import { AgentsRepository, type SkillListItem } from './repository.js';
 import { toAgentDto, toAgentVersionDto } from './helpers.js';
 
@@ -162,6 +163,7 @@ export class AgentsService {
       workspaceId,
       items.map((it) => it.skillId),
     );
+    await this.assertNotFlagged(items.filter((it) => it.enabled).map((it) => it.skillId));
     await this.repo.setSkills(agentId, items);
     return this.skillLinks(agentId);
   }
@@ -176,10 +178,21 @@ export class AgentsService {
     const agent = await this.repo.getById(workspaceId, agentId);
     if (!agent) return undefined;
     await this.assertSkillsInWorkspace(workspaceId, [skillId]);
+    await this.assertNotFlagged([skillId]);
     const existing = await this.repo.linkedSkills(agentId);
     const resolvedOrder = order ?? existing.length; // appended after checked + unchecked rows
     await this.repo.linkSkill(agentId, skillId, resolvedOrder);
     return this.skillLinks(agentId);
+  }
+
+  /** A skill flagged by the injection scan can be listed but never checked (enabled) for an agent. */
+  private async assertNotFlagged(skillIds: string[]): Promise<void> {
+    const flagged = (await this.repo.skillTexts(skillIds))
+      .filter((s) => scanForInjection(s.name, s.description, s.body).length)
+      .map((s) => s.name);
+    if (flagged.length) {
+      throw new AppError('skill_injection', `Skill blocked (injection detected): ${flagged.join(', ')}`, 400);
+    }
   }
 
   /** A skill from another workspace (or a ghost id) is reported as not found. */

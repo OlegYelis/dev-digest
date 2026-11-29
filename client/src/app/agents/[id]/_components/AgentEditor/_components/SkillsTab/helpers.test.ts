@@ -3,7 +3,7 @@ import type { Skill } from "@devdigest/shared";
 import { buildRows, move, toItems, toggle } from "./helpers";
 
 const sk = (id: string, name: string): Skill =>
-  ({ id, name, description: "", type: "rubric", source: "manual", body: "", enabled: true, version: 1, agents: [] }) as Skill;
+  ({ id, name, description: "", type: "rubric", source: "manual", body: "", enabled: true, version: 1, agents: [], injection: [] }) as Skill;
 
 describe("SkillsTab helpers", () => {
   it("buildRows: saved list in order (checked or not), then never-listed by name; ignores dangling links", () => {
@@ -19,6 +19,12 @@ describe("SkillsTab helpers", () => {
       ["b", false],
       ["d", false],
     ]);
+  });
+
+  it("buildRows: a skill flagged by the injection scan is never checked", () => {
+    const evil = { ...sk("e", "evil"), injection: ["role_hijack"] };
+    const rows = buildRows([evil], [{ agent_id: "ag", skill_id: "e", order: 0, enabled: true }]);
+    expect(toItems(rows)).toEqual([{ skill_id: "e", enabled: false }]);
   });
 
   it("toggle flips a row in place — order never changes", () => {

@@ -127,6 +127,13 @@ export function useImportSkillPreview() {
   });
 }
 
+/** Fetches a .md/.zip by URL server-side and parses it like a file. Stores nothing. */
+export function useImportSkillUrl() {
+  return useMutation({
+    mutationFn: (url: string) => api.post<SkillImportPreview>("/skills/import/url", { url }),
+  });
+}
+
 export function useAgentSkills(agentId: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.agentSkills(agentId),

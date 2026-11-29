@@ -246,6 +246,18 @@ cannot run anything, call tools or read files. Client side:
 - Evals tab / "Run on evals".
 - Causal attribution of findings to a skill (we count co-occurrence only), and
   backfilling stats for runs from before the feature.
-- Import by URL (`imported_url`), the community catalog, auto-extraction (`extracted`).
+- The community catalog, auto-extraction (`extracted`).
+
+## Addendum — import by URL + injection scan
+- `POST /skills/import/url { url }` → same `SkillImportPreview` as the file preview; stores nothing.
+  Download via `container.fetchUrl` (`adapters/http/url-fetcher.ts`): http(s) only, no credentials,
+  every hop's host must resolve to public IPs (≤3 redirects), 10 s timeout, 1 MB cap; GitHub
+  `blob` links are rewritten to raw.
+- `scanForInjection` (reviewer-core, regex signatures after OWASP LLM01 cheat sheet / Cisco
+  skill-scanner / NVIDIA SkillSpector) is computed on read — `Skill.injection`, no column.
+- Flagged skill: `POST /skills` forces `enabled=false`; the run executor never injects it
+  (logs `Skills blocked (injection detected): …`), even if re-enabled.
+- `POST /agents/:id/skills` refuses (400 `skill_injection`) to CHECK a flagged skill (items with
+  `enabled: true`, or the single-link form); listing it unchecked is allowed.
 - A per-agent enabled flag separate from the link.
 - More than one `.md` file per archive.

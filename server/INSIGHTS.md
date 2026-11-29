@@ -11,6 +11,8 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-11-29 — A module needing a new external I/O (e.g. HTTP download) can't import `src/adapters/**` (onion `application-no-infra`) — put it in `src/adapters/<x>/`, expose a `container.<getter>` with a `ContainerOverrides` field so it.tests inject a canned response (src/platform/container.ts › fetchUrl)
+- 2026-11-29 — Skill injection flags are computed on read, not stored — `toSkillDto` calls `scanForInjection`, so improving the rules re-flags old skills with no migration; the run executor re-scans and skips flagged skills even if enabled (src/modules/skills/helpers.ts › toSkillDto, src/modules/reviews/run-executor.ts › loadSkills)
 - 2026-11-29 — In a `JobRunner` job that calls an LLM, record failures yourself instead of rethrowing — JobRunner retries a thrown handler twice (paying for the same model calls again) and `withTimeout` only rejects while the first attempt keeps running. Give each model call a `timeoutMs` so they all fit inside the 120s job timeout (src/modules/conventions/service.ts › runJob)
 - 2026-11-29 — Resolve a feature's model with `container.featureModel(ws, id)`, not by importing `modules/settings/feature-models.ts` — the onion check fails a module importing another module's file (`no-cross-module-internals`), and only `platform/container.ts` may reference modules. This leaves one known type-only `no-circular` warning (feature-models ↔ container) (src/platform/container.ts › featureModel)
 - 2026-11-29 — To test code that reads clone files, write fixtures to a `mkdtemp` dir and set `repos.clonePath` to it — `readContainedFile` reads real disk through `realpath`, so `MockGitClient.files` doesn't reach it (test/conventions.it.test.ts)
@@ -34,6 +36,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 - 2026-11-24 — `scripts/*.sh` came out CRLF from the Windows checkout, so bash on Linux failed with `$'\r'` — `.gitattributes` `*.sh text eol=lf` forces LF; Git Bash runs LF scripts fine (.gitattributes).
 
 ## Recurring Errors & Fixes
+- 2026-11-29 — Zod route-schema failures (e.g. `z.string().url()`) return 422 `validation_error`, not 400; only service-thrown `AppError(..., 400)` gives 400 — assert accordingly in it.tests (test/skills.it.test.ts › import by URL)
 - 2026-11-23 — `pathToFileURL(process.argv[1])` fails `pnpm typecheck` (noUncheckedIndexedAccess → `string | undefined`) — write `pathToFileURL(process.argv[1] ?? "")` (src/db/migrate.ts, src/db/seed.ts › CLI entrypoint).
 - 2026-11-22 — Unit suite has 8 baseline failures on Windows (git-adapter-safety, indexer-pipeline, contained-read: POSIX path assumptions) — verified identical with changes stashed; not a regression signal (test/*.test.ts).
 

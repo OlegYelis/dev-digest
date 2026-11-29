@@ -4,15 +4,17 @@ import { NextIntlClientProvider } from "next-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AgentSkillLink, Skill } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/agents.json";
+import common from "../../../../../../../../messages/en/common.json";
 import { SkillsTab } from "./SkillsTab";
 
 const sk = (id: string, name: string, extra: Partial<Skill> = {}): Skill =>
-  ({ id, name, description: "", type: "rubric", source: "manual", body: "", enabled: true, version: 1, agents: [], ...extra }) as Skill;
+  ({ id, name, description: "", type: "rubric", source: "manual", body: "", enabled: true, version: 1, agents: [], injection: [], ...extra }) as Skill;
 
 const SKILLS: Skill[] = [
   sk("s1", "pr-quality-rubric"),
   sk("s2", "secret-leakage-gate", { type: "security", enabled: false }),
   sk("s3", "no-then-chains", { type: "convention" }),
+  sk("s4", "skil-13", { type: "custom", source: "imported_url", injection: ["instruction_override"] }),
 ];
 const LINKS: AgentSkillLink[] = [
   { agent_id: "ag1", skill_id: "s1", order: 0, enabled: true },
@@ -43,7 +45,7 @@ function renderTab() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <NextIntlClientProvider locale="en" messages={{ agents: messages }}>
+      <NextIntlClientProvider locale="en" messages={{ agents: messages, common }}>
         <SkillsTab agentId="ag1" />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -63,30 +65,38 @@ function posted() {
 describe("Agent editor › SkillsTab", () => {
   it("shows {linked} of {total} and the globally-disabled badge", async () => {
     renderTab();
-    expect(await screen.findByText("2 of 3 enabled")).toBeInTheDocument();
+    expect(await screen.findByText("2 of 4 enabled")).toBeInTheDocument();
     const disabledRow = screen.getByTestId("skill-row-secret-leakage-gate");
     expect(within(disabledRow).getByText("disabled")).toBeInTheDocument();
     expect(within(screen.getByTestId("skill-row-pr-quality-rubric")).queryByText("disabled")).toBeNull();
+  });
+
+  it("marks a skill flagged by the injection scan", async () => {
+    renderTab();
+    const row = await screen.findByTestId("skill-row-skil-13");
+    expect(within(row).getByText("Injection detected")).toBeInTheDocument();
+    expect(within(row).getByRole("checkbox")).toBeDisabled();
+    expect(within(screen.getByTestId("skill-row-no-then-chains")).queryByText("Injection detected")).toBeNull();
   });
 
   it("checking a skill keeps it where it is", async () => {
     renderTab();
     const row = await screen.findByTestId("skill-row-no-then-chains");
     fireEvent.click(within(row).getByRole("checkbox"));
-    await waitFor(() => expect(posted()).toEqual(["s1", "s2", "s3"]));
+    await waitFor(() => expect(posted()).toEqual(["s1", "s2", "s3", "-s4"]));
   });
 
   it("unchecking a skill keeps its position (it does not move down)", async () => {
     renderTab();
     const row = await screen.findByTestId("skill-row-pr-quality-rubric");
     fireEvent.click(within(row).getByRole("checkbox"));
-    await waitFor(() => expect(posted()).toEqual(["-s1", "s2", "-s3"]));
+    await waitFor(() => expect(posted()).toEqual(["-s1", "s2", "-s3", "-s4"]));
   });
 
   it("dragging any skill (checked or not) reorders the whole list", async () => {
     renderTab();
     fireEvent.dragStart(await screen.findByTestId("skill-row-no-then-chains"));
     fireEvent.drop(screen.getByTestId("skill-row-pr-quality-rubric"));
-    await waitFor(() => expect(posted()).toEqual(["-s3", "s1", "s2"]));
+    await waitFor(() => expect(posted()).toEqual(["-s3", "s1", "s2", "-s4"]));
   });
 });

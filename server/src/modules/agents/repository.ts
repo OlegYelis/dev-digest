@@ -217,6 +217,15 @@ export class AgentsRepository {
     return rows.length === unique.length;
   }
 
+  /** Name/description/body of the given skills (for the injection check on link). */
+  async skillTexts(skillIds: string[]): Promise<{ name: string; description: string; body: string }[]> {
+    if (skillIds.length === 0) return [];
+    return this.db
+      .select({ name: t.skills.name, description: t.skills.description, body: t.skills.body })
+      .from(t.skills)
+      .where(inArray(t.skills.id, [...new Set(skillIds)]));
+  }
+
   /** Ids of the agent's checked skills, in order. */
   async skillIdsForAgent(agentId: string): Promise<string[]> {
     const links = await this.linkedSkills(agentId);

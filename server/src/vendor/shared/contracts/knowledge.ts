@@ -134,6 +134,9 @@ export const Skill = z.object({
   pull_rate: z.number().nullish(),
   /** Last-30d accepted / (accepted + dismissed) over findings from runs with this skill. */
   accept_rate: z.number().nullish(),
+  /** Prompt-injection rules the name/description/body trip (static scan); [] = clean.
+      A flagged skill is never injected into a review prompt, even when enabled. */
+  injection: z.array(z.string()).default([]),
 });
 export type Skill = z.infer<typeof Skill>;
 
@@ -166,6 +169,8 @@ export const SkillImportPreview = z.object({
   body: z.string(),
   /** Archive entries that were NOT imported (never extracted, never executed). */
   ignored_files: z.array(z.string()),
+  /** Prompt-injection rules the parsed skill trips; [] = clean. */
+  injection: z.array(z.string()).default([]),
 });
 export type SkillImportPreview = z.infer<typeof SkillImportPreview>;
 

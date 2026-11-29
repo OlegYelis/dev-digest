@@ -1,3 +1,4 @@
+import { scanForInjection } from '@devdigest/reviewer-core';
 import type { Skill, SkillSource, SkillType, SkillVersion } from '@devdigest/shared';
 import type { LinkedAgent, SkillCounters, SkillRow, SkillVersionRow } from './repository.js';
 
@@ -24,6 +25,7 @@ export function toSkillDto(row: SkillRow, agents: LinkedAgent[] = [], counters?:
     agents,
     pull_rate: pullRate(counters),
     accept_rate: acceptRate(counters),
+    injection: scanForInjection(row.name, row.description, row.body),
   };
 }
 

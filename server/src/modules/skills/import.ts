@@ -1,4 +1,5 @@
 import { unzipSync } from 'fflate';
+import { scanForInjection } from '@devdigest/reviewer-core';
 import { SkillType, type SkillImportPreview } from '@devdigest/shared';
 import { FALLBACK_SKILL_NAME, MAX_SKILL_MD_BYTES, SKILL_MD } from './constants.js';
 
@@ -20,7 +21,8 @@ export function slugify(raw: string): string {
   return slug || FALLBACK_SKILL_NAME;
 }
 
-type ParsedSkill = Omit<SkillImportPreview, 'ignored_files'>;
+type Extracted = Omit<SkillImportPreview, 'injection'>;
+type ParsedSkill = Omit<Extracted, 'ignored_files'>;
 
 /**
  * Parse `SKILL.md`: optional leading `---` frontmatter with name/description/type.
@@ -55,7 +57,7 @@ export function parseSkillMarkdown(text: string, fallbackName: string): ParsedSk
 
 const decode = (bytes: Uint8Array) => new TextDecoder('utf-8').decode(bytes);
 
-export function extractSkillFromMarkdown(bytes: Uint8Array, filename: string): SkillImportPreview {
+export function extractSkillFromMarkdown(bytes: Uint8Array, filename: string): Extracted {
   if (bytes.length > MAX_SKILL_MD_BYTES) {
     throw new SkillImportError(`SKILL.md is larger than ${MAX_SKILL_MD_BYTES / 1024} KB`);
   }
@@ -65,7 +67,7 @@ export function extractSkillFromMarkdown(bytes: Uint8Array, filename: string): S
 /** `SKILL.md` at the archive root, or inside exactly one top-level folder. */
 const isSkillEntry = (name: string) => name === SKILL_MD || /^[^/]+\/SKILL\.md$/.test(name);
 
-export function extractSkillFromZip(bytes: Uint8Array, filename: string): SkillImportPreview {
+export function extractSkillFromZip(bytes: Uint8Array, filename: string): Extracted {
   const ignored: string[] = [];
   const candidates: string[] = [];
   let oversized = false;
@@ -107,7 +109,9 @@ export function extractSkillFromZip(bytes: Uint8Array, filename: string): SkillI
 
 /** Dispatch by file extension. */
 export function previewSkillImport(filename: string, bytes: Uint8Array): SkillImportPreview {
-  if (/\.zip$/i.test(filename)) return extractSkillFromZip(bytes, filename);
-  if (/\.md$/i.test(filename)) return extractSkillFromMarkdown(bytes, filename);
-  throw new SkillImportError('Only .md and .zip files can be imported');
+  let p: Extracted;
+  if (/\.zip$/i.test(filename)) p = extractSkillFromZip(bytes, filename);
+  else if (/\.md$/i.test(filename)) p = extractSkillFromMarkdown(bytes, filename);
+  else throw new SkillImportError('Only .md and .zip files can be imported');
+  return { ...p, injection: scanForInjection(p.name, p.description, p.body) };
 }

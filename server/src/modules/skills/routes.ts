@@ -18,6 +18,7 @@ import { IMPORT_BODY_LIMIT } from './constants.js';
  *   POST   /skills/:id/versions/:version/restore → old body as a new version
  *   GET    /skills/:id/stats                     → 30-day stats
  *   POST   /skills/import/preview                → parse .md/.zip, stores nothing
+ *   POST   /skills/import/url                    → fetch .md/.zip by URL + parse, stores nothing
  */
 
 const Name = z
@@ -59,6 +60,8 @@ const ImportPreviewBody = z.object({
   // Size is bounded by the route bodyLimit; the decoded 1 MB limit is checked in the service.
   content_base64: z.string().min(1),
 });
+
+const ImportUrlBody = z.object({ url: z.string().url().max(2048) });
 
 export default async function skillsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
@@ -119,4 +122,9 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
       return service.previewImport(req.body.filename, req.body.content_base64);
     },
   );
+
+  app.post('/skills/import/url', { schema: { body: ImportUrlBody } }, async (req) => {
+    await getContext(app.container, req);
+    return service.previewImportUrl(req.body.url);
+  });
 }

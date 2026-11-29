@@ -6,10 +6,12 @@ export function Checkbox({
   checked,
   onChange,
   label,
+  disabled,
 }: {
   checked: boolean;
   onChange?: (v: boolean) => void;
   label?: React.ReactNode;
+  disabled?: boolean;
 }) {
   return (
     <label
@@ -19,13 +21,14 @@ export function Checkbox({
         gap: 10,
         fontSize: 14,
         color: "var(--text-secondary)",
-        cursor: "pointer",
+        cursor: disabled ? "not-allowed" : "pointer",
       }}
     >
       <button
         type="button"
         role="checkbox"
         aria-checked={checked}
+        disabled={disabled}
         onClick={() => onChange?.(!checked)}
         style={{
           width: 16,
@@ -36,6 +39,8 @@ export function Checkbox({
           display: "grid",
           placeItems: "center",
           padding: 0,
+          cursor: "inherit",
+          opacity: disabled ? 0.5 : 1,
         }}
       >
         {checked && <Icon.Check size={11} style={{ color: "#fff" }} />}

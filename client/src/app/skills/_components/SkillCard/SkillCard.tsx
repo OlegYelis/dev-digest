@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Icon, Toggle } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { InjectionBadge } from "@/components/injection-badge";
 import { useDeleteSkill } from "@/lib/hooks/skills";
 import { SKILL_TYPE_COLORS } from "@/lib/skill-type";
 import { formatRate } from "@/app/skills/helpers";
@@ -32,8 +33,9 @@ export function SkillCard({
   const [confirming, setConfirming] = React.useState(false);
   const type = SKILL_TYPE_COLORS[skill.type];
   const SourceIcon = Icon[SOURCE_ICON[skill.source]];
+  const flagged = skill.injection.length > 0;
   return (
-    <div onClick={onClick} style={s.card(!!active, skill.enabled)}>
+    <div onClick={onClick} style={s.card(!!active, skill.enabled, flagged)}>
       <div style={s.headerRow}>
         <div style={s.iconBox(type.color, type.bg)}>
           <Icon.Sparkles size={14} />
@@ -41,8 +43,10 @@ export function SkillCard({
         <span className="mono" style={s.name}>
           {skill.name}
         </span>
+        <InjectionBadge rules={skill.injection} />
+        <span style={s.spacer} />
         {onToggle && (
-          <div onClick={(e) => e.stopPropagation()} aria-label={t("card.toggle")}>
+          <div onClick={(e) => e.stopPropagation()} aria-label={t("card.toggle")} style={s.noShrink}>
             <Toggle on={skill.enabled} onChange={onToggle} size={14} />
           </div>
         )}
@@ -81,6 +85,7 @@ export function SkillCard({
           <SourceIcon size={12} />
           {t(`listItem.source.${skill.source}`)}
         </span>
+        {flagged && <span style={s.blocked}>{t("injection.blocked")}</span>}
       </div>
       <div style={s.footer}>
         <span>{t("card.agents", { count: skill.agents.length })}</span>

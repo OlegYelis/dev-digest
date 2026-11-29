@@ -24,13 +24,13 @@ export const s = {
   } satisfies CSSProperties,
   hint: { fontSize: 13, color: "var(--text-muted)", marginBottom: 16 } satisfies CSSProperties,
   list: { display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
-  row: (linked: boolean): CSSProperties => ({
+  row: (linked: boolean, flagged = false): CSSProperties => ({
     display: "flex",
     alignItems: "center",
     gap: 12,
     padding: "8px 14px",
     borderRadius: 8,
-    border: "1px solid var(--border)",
+    border: "1px solid " + (flagged ? "var(--crit)" : "var(--border)"),
     background: linked ? "var(--bg-hover)" : "var(--bg-elevated)",
   }),
   handle: { color: "var(--text-muted)", cursor: "grab", display: "inline-flex" } satisfies CSSProperties,

@@ -22,6 +22,7 @@ export const SKILL: Skill = {
   agents: [{ id: "ag1", name: "Security Reviewer" }],
   pull_rate: 0.71,
   accept_rate: null,
+  injection: [],
 };
 
 export function renderSkills(ui: React.ReactElement): RenderResult {
