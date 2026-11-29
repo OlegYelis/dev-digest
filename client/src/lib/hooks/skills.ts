@@ -54,6 +54,7 @@ export interface CreateSkillInput {
   source?: SkillSource;
   enabled?: boolean;
   message?: string;
+  evidence_files?: string[];
 }
 
 export function useCreateSkill() {

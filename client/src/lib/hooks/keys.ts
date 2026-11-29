@@ -26,6 +26,7 @@ export const queryKeys = {
   skillVersions: (id: Id) => ["skill-versions", id] as const,
   skillStats: (id: Id) => ["skill-stats", id] as const,
   agentSkills: (agentId: Id) => ["agent-skills", agentId] as const,
+  conventions: (repoId: Id) => ["conventions", repoId] as const,
 
   prActiveRuns: (prId: Id) => ["pr-active-runs", prId] as const,
   prRuns: (prId: Id) => ["pr-runs", prId] as const,

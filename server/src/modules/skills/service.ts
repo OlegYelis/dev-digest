@@ -26,6 +26,7 @@ export interface CreateSkillInput {
   source?: SkillSource;
   enabled?: boolean;
   message?: string;
+  evidence_files?: string[];
 }
 
 export interface UpdateSkillInput {
@@ -80,6 +81,7 @@ export class SkillsService {
         source: input.source ?? 'manual',
         body: input.body,
         enabled: input.enabled,
+        evidenceFiles: input.evidence_files,
       },
       input.message || INITIAL_VERSION_MESSAGE,
     );

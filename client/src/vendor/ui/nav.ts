@@ -29,6 +29,7 @@ export const NAV: NavGroup[] = [
     section: "SKILLS LAB",
     items: [
       { key: "skills", label: "Skills", icon: "Sparkles", href: "/skills" },
+      { key: "conventions", label: "Conventions", icon: "ListChecks", href: "/conventions" },
       { key: "agents", label: "Agents", icon: "Cpu", href: "/agents", gKey: "a" },
     ],
   },

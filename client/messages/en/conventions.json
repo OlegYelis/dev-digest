@@ -15,12 +15,46 @@
       "body": "Scan the repo to surface house-rules — naming, error handling, structure — each backed by evidence you can turn into a Skill.",
       "cta": "Run extraction"
     },
-    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files"
+    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files",
+    "noRepo": "Add a repo first — conventions are extracted per repo.",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "acceptedCount": "{accepted} of {total} accepted",
+    "createSkill": "Create skill",
+    "scanMeta": "Detected from {count, plural, one {# sample file} other {# sample files}} · last scan {ago}",
+    "stage": {
+      "selecting": "Picking representative files",
+      "reading": "Reading sampled files",
+      "extracting": "Extracting conventions with the model",
+      "saving": "Grounding and saving candidates"
+    },
+    "scanStep": "{label} · step {step} of {total}",
+    "scanBackground": "You can leave this page — the scan keeps running."
   },
   "card": {
     "confidence": "Confidence",
     "accepted": "Accepted",
     "accepting": "Accepting…",
-    "acceptAsSkill": "Accept as Skill"
+    "acceptAsSkill": "Accept as Skill",
+    "accept": "Accept",
+    "reject": "Reject",
+    "ruleLabel": "Rule",
+    "copy": "Copy snippet",
+    "copied": "Copied",
+    "editHint": "Click to edit",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "modal": {
+    "title": "Create skill from conventions",
+    "subtitle": "{count, plural, one {# accepted convention} other {# accepted conventions}} · saved as a Convention skill",
+    "name": "Name",
+    "description": "Description",
+    "defaultDescription": "House rules extracted from {repo}",
+    "heading": "{repo} conventions",
+    "body": "Skill body",
+    "save": "Save skill",
+    "saving": "Saving…",
+    "cancel": "Cancel"
   }
 }

@@ -37,6 +37,7 @@ const CreateSkillBody = z.object({
   source: SkillSource.optional(),
   enabled: z.boolean().optional(),
   message: Message,
+  evidence_files: z.array(z.string().min(1).max(500)).max(100).optional(),
 });
 
 const UpdateSkillBody = z.object({

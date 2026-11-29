@@ -189,6 +189,24 @@ export const ConventionCandidate = z.object({
 });
 export type ConventionCandidate = z.infer<typeof ConventionCandidate>;
 
+/** Stages of a background scan, in order (progress = step / total). */
+export const ConventionScanStage = z.enum(['selecting', 'reading', 'extracting', 'saving']);
+export type ConventionScanStage = z.infer<typeof ConventionScanStage>;
+
+/** A repo's current extraction: candidates + how many files the last scan read and when,
+    plus the state of a background (re-)scan — the client polls while `running`. */
+export const ConventionScan = z.object({
+  candidates: z.array(ConventionCandidate),
+  sample_files: z.number().int(),
+  scanned_at: z.string().nullable(),
+  status: z.enum(['idle', 'running', 'failed']),
+  progress: z
+    .object({ stage: ConventionScanStage, step: z.number().int(), total: z.number().int() })
+    .nullable(),
+  error: z.string().nullable(),
+});
+export type ConventionScan = z.infer<typeof ConventionScan>;
+
 // ---- Agents ----
 export const Provider = z.enum(['openai', 'anthropic', 'openrouter']);
 export type Provider = z.infer<typeof Provider>;
