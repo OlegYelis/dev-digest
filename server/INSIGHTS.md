@@ -11,6 +11,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-11-29 — the API Contract skills are seeded from `docs/demo/skills/<name>/SKILL.md` via `parseSkillMarkdown`, not inlined — edit the SKILL.md, then `pnpm db:seed` (only inserts missing names, never updates); seed fails if `docs/` is absent (src/db/seed.ts › API_CONTRACT_SKILLS).
 - 2026-11-29 — A module needing a new external I/O (e.g. HTTP download) can't import `src/adapters/**` (onion `application-no-infra`) — put it in `src/adapters/<x>/`, expose a `container.<getter>` with a `ContainerOverrides` field so it.tests inject a canned response (src/platform/container.ts › fetchUrl)
 - 2026-11-29 — Skill injection flags are computed on read, not stored — `toSkillDto` calls `scanForInjection`, so improving the rules re-flags old skills with no migration; the run executor re-scans and skips flagged skills even if enabled (src/modules/skills/helpers.ts › toSkillDto, src/modules/reviews/run-executor.ts › loadSkills)
 - 2026-11-29 — In a `JobRunner` job that calls an LLM, record failures yourself instead of rethrowing — JobRunner retries a thrown handler twice (paying for the same model calls again) and `withTimeout` only rejects while the first attempt keeps running. Give each model call a `timeoutMs` so they all fit inside the 120s job timeout (src/modules/conventions/service.ts › runJob)
@@ -28,6 +29,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 - 2026-11-22 — New fields on `RunStats` must be `.nullish()` — traces are stored as one jsonb doc, so rows written before the field existed lack it and would fail parsing (src/vendor/shared/contracts/trace.ts › RunStats).
 
 ## Tool & Library Notes
+- 2026-11-29 — `git worktree add -b demo/x <wt> origin/main` sets the new branch's upstream to `main`, so a plain `git push` (or IDE push) from it updates remote `main` — create demo branches with `--no-track`, or `git branch --unset-upstream` before pushing.
 - 2026-11-28 — `pnpm add <anything>` re-resolves peers (e.g. drizzle-orm gained `supports-color`), which renames its `.pnpm/drizzle-orm@…` dir and makes the onion baseline's 5 known violations show as NEW — diff the normalized from→to/rule sets, and only if identical run `check.sh --baseline` (server/.onion-known-violations.json).
 - 2026-11-28 — fflate `unzipSync` with a `filter` reads only the central directory for skipped entries and allocates exactly `originalSize` for kept ones, so checking `f.originalSize` in the filter is the zip-bomb guard (src/modules/skills/import.ts › extractSkillFromZip).
 - 2026-11-28 — dependency-cruiser resolves pnpm deps to `node_modules/.pnpm/<pkg>@<ver>_…/node_modules/<pkg>/…`, so package rules must match the unanchored substring `node_modules/<pkg>/`, not `^node_modules/<pkg>` — reviewer-core is cruised as `../reviewer-core/src` from server/ through tsconfig paths (.claude/skills/onion-architecture/scripts/onion.depcruise.cjs › INFRA_PKGS)
@@ -36,6 +38,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 - 2026-11-24 — `scripts/*.sh` came out CRLF from the Windows checkout, so bash on Linux failed with `$'\r'` — `.gitattributes` `*.sh text eol=lf` forces LF; Git Bash runs LF scripts fine (.gitattributes).
 
 ## Recurring Errors & Fixes
+- 2026-11-29 — web shows "Cannot reach the DevDigest engine at :3001" while `tsx watch` is still running — the API crashed while the tree was on a branch without some modules (e.g. `main` has no `skills`), and tsx watch only restarts on a change to a watched file; `touch server/src/server.ts` (or restart dev.sh) after switching back.
 - 2026-11-29 — Zod route-schema failures (e.g. `z.string().url()`) return 422 `validation_error`, not 400; only service-thrown `AppError(..., 400)` gives 400 — assert accordingly in it.tests (test/skills.it.test.ts › import by URL)
 - 2026-11-23 — `pathToFileURL(process.argv[1])` fails `pnpm typecheck` (noUncheckedIndexedAccess → `string | undefined`) — write `pathToFileURL(process.argv[1] ?? "")` (src/db/migrate.ts, src/db/seed.ts › CLI entrypoint).
 - 2026-11-22 — Unit suite has 8 baseline failures on Windows (git-adapter-safety, indexer-pipeline, contained-read: POSIX path assumptions) — verified identical with changes stashed; not a regression signal (test/*.test.ts).

@@ -3,6 +3,8 @@ import { createDb, type Db } from './client.js';
 import * as t from './schema.js';
 import { eq, and } from 'drizzle-orm';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { parseSkillMarkdown } from '../modules/skills/import.js';
 import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
@@ -85,6 +87,10 @@ on returned values and persisted state. Cite the file:line of the offending mock
 or assertion and say what to assert instead.`,
   },
 ];
+
+/** API Contract skills: bodies live in docs/demo/skills/<name>/SKILL.md (also importable by hand). */
+const API_CONTRACT_SKILLS = ['breaking-change', 'response-schema', 'semver-discipline', 'deprecation-policy'];
+const DEMO_SKILLS_DIR = new URL('../../../docs/demo/skills/', import.meta.url);
 
 export const DEFAULT_WORKSPACE_NAME = 'default';
 export const SYSTEM_USER_EMAIL = 'you@local';
@@ -315,6 +321,24 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     await db
       .insert(t.agentSkills)
       .values({ agentId: tqAgent!.id, skillId: skill!.id, order })
+      .onConflictDoNothing();
+  }
+
+  // ---- API Contract skills, unlinked (no agent yet), keyed by name ----
+  for (const name of API_CONTRACT_SKILLS) {
+    const sk = parseSkillMarkdown(readFileSync(new URL(`${name}/SKILL.md`, DEMO_SKILLS_DIR), 'utf8'), name);
+    const [existing] = await db
+      .select()
+      .from(t.skills)
+      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, sk.name)));
+    if (existing) continue;
+    const [skill] = await db
+      .insert(t.skills)
+      .values({ workspaceId, ...sk, source: 'manual', enabled: true, version: 1 })
+      .returning();
+    await db
+      .insert(t.skillVersions)
+      .values({ skillId: skill!.id, version: 1, body: sk.body, message: 'Initial version' })
       .onConflictDoNothing();
   }
 
