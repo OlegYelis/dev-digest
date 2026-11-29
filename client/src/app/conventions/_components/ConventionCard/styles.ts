@@ -52,6 +52,7 @@ export const s = {
     color: "var(--text-secondary)",
   } satisfies CSSProperties,
   path: { flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } satisfies CSSProperties,
+  pathLink: { display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12 } satisfies CSSProperties,
   snippet: {
     margin: 0,
     padding: "10px 12px",

@@ -130,6 +130,7 @@ export function ConventionsView() {
                 <ConventionCard
                   key={c.id}
                   c={c}
+                  repo={activeRepo}
                   pending={busyId === c.id || scanning}
                   onToggleAccept={(v) => update.mutate({ id: c.id, patch: { accepted: v } })}
                   onSaveRule={(rule) => update.mutate({ id: c.id, patch: { rule } })}

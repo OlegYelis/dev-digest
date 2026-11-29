@@ -66,4 +66,19 @@ describe("ConventionCard", () => {
     setup();
     expect(screen.getByText("86%")).toBeInTheDocument();
   });
+
+  it("evidence path links to the file on GitHub (default branch, new tab)", () => {
+    renderConventions(
+      <ConventionCard
+        c={CANDIDATE}
+        repo={{ full_name: "acme/shop", default_branch: "main" }}
+        onToggleAccept={vi.fn()}
+        onReject={vi.fn()}
+        onSaveRule={vi.fn()}
+      />,
+    );
+    const link = screen.getByRole("link", { name: CANDIDATE.evidence_path });
+    expect(link).toHaveAttribute("href", `https://github.com/acme/shop/blob/main/${CANDIDATE.evidence_path}`);
+    expect(link).toHaveAttribute("target", "_blank");
+  });
 });

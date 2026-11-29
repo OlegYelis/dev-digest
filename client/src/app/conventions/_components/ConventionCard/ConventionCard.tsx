@@ -5,8 +5,9 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Button, IconBtn, ProgressBar } from "@devdigest/ui";
+import { Button, Icon, IconBtn, MonoLink, ProgressBar } from "@devdigest/ui";
 import type { ConventionCandidate } from "@devdigest/shared";
+import { githubBlobUrl } from "@/lib/github-urls";
 import { COPIED_MS } from "./constants";
 import { confidenceColor } from "./helpers";
 import { s } from "./styles";
@@ -17,8 +18,11 @@ export function ConventionCard({
   onReject,
   onSaveRule,
   pending,
+  repo,
 }: {
   c: ConventionCandidate;
+  /** Active repo — the evidence path links to the file on GitHub when known. */
+  repo?: { full_name: string; default_branch: string } | null;
   onToggleAccept: (accepted: boolean) => void;
   onReject: () => void;
   onSaveRule: (rule: string) => void;
@@ -85,7 +89,16 @@ export function ConventionCard({
         <div style={s.evidence}>
           <div style={s.evidenceHead}>
             <span className="mono" style={s.path}>
-              {c.evidence_path}
+              {repo ? (
+                <MonoLink href={githubBlobUrl(repo.full_name, repo.default_branch, c.evidence_path)}>
+                  <span style={s.pathLink} title={t("openOnGithub")}>
+                    {c.evidence_path}
+                    <Icon.ExternalLink size={11} />
+                  </span>
+                </MonoLink>
+              ) : (
+                c.evidence_path
+              )}
             </span>
             <IconBtn icon={copied ? "Check" : "Copy"} label={copied ? t("copied") : t("copy")} size={24} onClick={copy} />
           </div>

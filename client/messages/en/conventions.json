@@ -43,7 +43,8 @@
     "copied": "Copied",
     "editHint": "Click to edit",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "openOnGithub": "Open file on GitHub"
   },
   "modal": {
     "title": "Create skill from conventions",
