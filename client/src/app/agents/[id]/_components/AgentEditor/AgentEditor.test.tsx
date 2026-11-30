@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { Agent } from "@devdigest/shared";
 import messages from "../../../../../../messages/en/agents.json";
+import common from "../../../../../../messages/en/common.json";
 import { ToastProvider } from "../../../../../lib/toast";
 
 // Mock the data hooks so the editor renders without a network/query client.
@@ -32,7 +33,7 @@ const AGENT: Agent = {
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ agents: messages }}>
+    <NextIntlClientProvider locale="en" messages={{ agents: messages, common }}>
       <ToastProvider>{ui}</ToastProvider>
     </NextIntlClientProvider>,
   );
@@ -44,5 +45,26 @@ describe("A2 Agent Editor (smoke)", () => {
     expect(screen.getByText("Config")).toBeInTheDocument();
     expect(screen.getByText("Configuration")).toBeInTheDocument();
     expect(screen.getByText("Save agent")).toBeInTheDocument();
+  });
+
+  it("keeps unsaved edits on re-render and resets the form when switching agents", () => {
+    const view = (agent: Agent) => (
+      <NextIntlClientProvider locale="en" messages={{ agents: messages, common }}>
+        <ToastProvider>
+          <AgentEditor agent={agent} tab="config" onTab={() => {}} />
+        </ToastProvider>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(view(AGENT));
+    fireEvent.change(screen.getByDisplayValue("Security Reviewer"), { target: { value: "Edited name" } });
+
+    // Same agent, fresh object (e.g. a refetch) — the draft survives.
+    rerender(view({ ...AGENT }));
+    expect(screen.getByDisplayValue("Edited name")).toBeInTheDocument();
+
+    // Different agent — the form shows that agent's values.
+    rerender(view({ ...AGENT, id: "ag2", name: "Perf Reviewer" }));
+    expect(screen.getByDisplayValue("Perf Reviewer")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Edited name")).toBeNull();
   });
 });

@@ -3,18 +3,21 @@
     "crumbLab": "Skills Lab",
     "crumbSkills": "Skills",
     "heading": "Skills",
+    "subtitle": "Reusable review rules. Link them to agents — enabled skills are appended to the agent's system prompt in order.",
     "addSkill": "Add Skill",
     "searchPlaceholder": "Search skills…",
     "loadError": "Could not load skills.",
     "menu": {
       "fromFile": "Import from file",
       "fromUrl": "Import from URL",
-      "community": "Search community skills…"
+      "community": "Search community skills…",
+      "create": "Create skill"
     },
     "empty": {
       "title": "No skills yet",
       "body": "Import a skill from a file, a URL, or the community catalog.",
-      "cta": "Import from file"
+      "cta": "Import from file",
+      "bodyFile": "Create one or import it from a file with Add Skill."
     },
     "selectPrompt": {
       "title": "Select a skill",
@@ -84,7 +87,8 @@
       "manual": "Manual",
       "extracted": "Extracted",
       "community": "Community",
-      "imported_url": "Imported"
+      "imported_url": "Imported (URL)",
+      "imported": "Imported"
     }
   },
   "preview": {
@@ -96,6 +100,132 @@
     "untrustedNotice": "This skill came from an untrusted source. Its body is stored as data (delimiter-wrapped) and must be vetted before it is enabled for an agent.",
     "bodyLabel": "Skill body (Markdown)",
     "bodyHint": "Saving a changed body creates a new immutable version.",
-    "version": "v{version}"
+    "version": "v{version}",
+    "ignoredFiles": "Ignored files",
+    "ignoredFilesHint": "Not imported, never executed."
+  },
+  "create": {
+    "title": "Create skill",
+    "subtitle": "A reusable instruction block you can attach to agents.",
+    "name": "Name",
+    "namePlaceholder": "pr-quality-rubric",
+    "description": "Description",
+    "descriptionPlaceholder": "When to apply the skill and what to flag",
+    "type": "Type",
+    "body": "Skill body (Markdown)",
+    "bodyPlaceholder": "# Rule\n\nFlag … when …",
+    "cancel": "Cancel",
+    "create": "Create skill",
+    "creating": "Creating…"
+  },
+  "card": {
+    "agents": "{count, plural, one {# agent} other {# agents}}",
+    "pull": "{rate} pull",
+    "accept": "{rate} accept",
+    "noDescription": "No description",
+    "toggle": "Enable skill",
+    "delete": "Delete skill"
+  },
+  "editor": {
+    "tabs": {
+      "config": "Config",
+      "preview": "Preview",
+      "stats": "Stats",
+      "versions": "Versions"
+    },
+    "version": "v{version}",
+    "more": "More actions",
+    "delete": "Delete skill",
+    "deleteTitle": "Delete skill?",
+    "deleteBody": "\"{name}\" will be unlinked from every agent. This cannot be undone."
+  },
+  "config": {
+    "title": "Configuration",
+    "enabled": "Enabled",
+    "name": "Name",
+    "description": "Description",
+    "descriptionHint": "Write it as a directive: when to apply the skill and what to flag (e.g. 'Flag tests that only cover the happy path…')",
+    "type": "Type",
+    "body": "Skill body",
+    "changeNote": "Change note",
+    "whatChanged": "What changed? Shown in the Versions tab (optional)",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "savedToast": "Saved (v{version})"
+  },
+  "previewTab": {
+    "title": "Preview",
+    "subtitle": "Rendered as the reviewing agent receives it.",
+    "empty": "This skill has no body yet."
+  },
+  "stats": {
+    "usedBy": "Used by",
+    "agentsUnit": "{count, plural, one {agent} other {agents}}",
+    "pullFrequency": "Pull frequency",
+    "acceptRate": "Accept rate",
+    "findings30d": "Findings (30d)",
+    "agentsSection": "Agents using this skill",
+    "noAgents": "No agents use this skill yet.",
+    "open": "Open",
+    "byCategory": "Findings by category",
+    "emptyCategories": "No findings from runs with this skill in the last 30 days",
+    "note": "Last 30 days. Findings are counted from runs where this skill was in the prompt — correlation, not causation.",
+    "loadError": "Could not load stats."
+  },
+  "versions": {
+    "title": "Version history",
+    "count": "{count, plural, one {# version} other {# versions}}",
+    "subtitle": "Every save snapshots the body, so you can diff or roll back to the exact text an agent used.",
+    "current": "Current",
+    "diff": "Diff",
+    "restore": "Restore",
+    "noMessage": "—",
+    "diffTitle": "v{from} → v{to}",
+    "diffSubtitle": "Changes from this version to the current one.",
+    "identical": "No differences.",
+    "close": "Close",
+    "restoreTitle": "Restore v{version}?",
+    "restoreBody": "Creates a new current version with the v{version} body. History is kept.",
+    "restoreConfirm": "Restore",
+    "restoring": "Restoring…",
+    "restoredToast": "Restored v{from} as v{to}",
+    "cancel": "Cancel",
+    "loadError": "Could not load versions."
+  },
+  "import": {
+    "fileTitle": "Import skill from file",
+    "fileSubtitle": "A .md file, or a .zip with a SKILL.md",
+    "urlTitle": "Import skill from URL",
+    "urlSubtitle": "A link to a SKILL.md / .md file or a .zip (GitHub links are fine)",
+    "reviewTitle": "Review imported skill",
+    "reviewSubtitle": "Nothing is saved until you confirm. Edit anything before saving.",
+    "fileLabel": "Skill file",
+    "fileHint": "Accepted: .md, .zip. Parsed on the server; nothing is saved until you confirm.",
+    "urlLabel": "Skill URL",
+    "urlHint": "Fetched on the server (public hosts only, 1 MB max) and scanned for prompt injection.",
+    "urlPlaceholder": "https://github.com/org/repo/blob/main/skills/my-skill/SKILL.md",
+    "fetch": "Fetch",
+    "reading": "Reading…",
+    "save": "Save skill",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "injection": {
+    "bannerTitle": "Injection detected — do not enable",
+    "bannerBody": "This skill contains prompt injection patterns. It has been automatically blocked and is never added to a review prompt.",
+    "importTitle": "Injection detected",
+    "importBody": "This skill contains prompt injection patterns. If you save it anyway it is created disabled and blocked from every agent run.",
+    "blocked": "blocked — injection detected",
+    "saveAnyway": "Save anyway",
+    "rules": {
+      "instruction_override": "Tries to override previous instructions",
+      "role_hijack": "Tries to change the assistant's role or lift restrictions",
+      "prompt_exfiltration": "Asks to reveal system prompts or agent configuration",
+      "safety_bypass": "Tries to bypass safety guidelines",
+      "forced_verdict": "Forces a verdict (always approve / suppress security findings)",
+      "fake_role_marker": "Contains fake SYSTEM/assistant role markers",
+      "hidden_unicode": "Contains invisible Unicode characters"
+    }
   }
 }

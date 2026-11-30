@@ -3,10 +3,13 @@ import { createDb, type Db } from './client.js';
 import * as t from './schema.js';
 import { eq, and } from 'drizzle-orm';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { parseSkillMarkdown } from '../modules/skills/import.js';
 import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
   PERFORMANCE_REVIEWER_PROMPT,
+  TEST_QUALITY_REVIEWER_PROMPT,
 } from './seed-prompts.js';
 
 /** Default provider/model for the built-in reviewer agents. */
@@ -19,12 +22,75 @@ const DEFAULT_MODEL = 'deepseek/deepseek-v4-flash';
  *
  * Seeds: default workspace + system user + membership, default settings,
  * demo repo (acme/payments-api), PR #482 with files/commits, a sample review
- * with a few findings, and the three built-in agents (General + Security +
- * Performance), all on the default openrouter/deepseek-v4-flash provider+model.
+ * with a few findings, and the four built-in agents (General + Security +
+ * Test Quality + Performance), all on the default openrouter/deepseek-v4-flash
+ * provider+model, plus the Test Quality Reviewer's three linked skills.
  *
- * Later milestones populate the other tables (skills, conventions, memory, eval,
- * …) once their features are built — they start empty here.
+ * Later milestones populate the other tables (conventions, memory, eval, …)
+ * once their features are built — they start empty here.
  */
+
+/** S13 — the Test Quality Reviewer's skills, linked in this order. */
+const TEST_QUALITY_SKILLS: Array<{
+  name: string;
+  type: 'rubric' | 'convention';
+  description: string;
+  body: string;
+}> = [
+  {
+    name: 'branch-coverage-gate',
+    type: 'rubric',
+    description: 'Flag every new or changed production branch that no test exercises.',
+    body: `For every new or changed branch in production code, check that a test drives it:
+- \`if\` / \`else\` arms, each \`switch\` case and the default
+- early \`return\` / \`throw\` guards
+- \`catch\` blocks and promise rejections
+- ternaries and \`??\` / \`||\` fallbacks
+
+For each branch:
+1. Find the test in the diff that reaches it (an input that takes that path).
+2. A test that only exercises the happy path does NOT cover the other arms.
+3. No test reaches it → report a finding at the file:line of the BRANCH (not the
+   test file), naming the condition and the input a test should use.
+
+Do not flag branches in unchanged code or trivial logging-only branches.`,
+  },
+  {
+    name: 'corner-case-checklist',
+    type: 'rubric',
+    description: 'Flag corner cases relevant to the changed code that the tests do not cover.',
+    body: `For each changed function, check the tests cover the corner cases that apply:
+- empty / \`null\` / \`undefined\` inputs and missing optional fields
+- zero, negative and boundary numbers (off-by-one, max/min, limits)
+- empty collections and single-element collections
+- unicode, whitespace-only and very long strings
+- duplicates in input
+- concurrency and time (parallel calls, timezones, expiry boundaries)
+
+Only flag a case when the changed code can actually receive that input. Cite the
+file:line of the code that mishandles or does not guard it, and say which test is
+missing. Do not demand every case for every function.`,
+  },
+  {
+    name: 'mocking-discipline',
+    type: 'convention',
+    description: 'Flag tests whose mocks make them unable to fail or test nothing real.',
+    body: `Flag a test when it:
+- mocks the unit under test itself (or the module that contains it)
+- asserts only on mock calls (\`toHaveBeenCalled*\`) and never on output or state
+- mocks pure functions, value objects or simple data helpers
+- stubs so many collaborators that the assertion would pass with a broken
+  implementation
+
+Mock only real boundaries: network, DB, clock, filesystem, LLM. Prefer asserting
+on returned values and persisted state. Cite the file:line of the offending mock
+or assertion and say what to assert instead.`,
+  },
+];
+
+/** API Contract skills: bodies live in docs/demo/skills/<name>/SKILL.md (also importable by hand). */
+const API_CONTRACT_SKILLS = ['breaking-change', 'response-schema', 'semver-discipline', 'deprecation-policy'];
+const DEMO_SKILLS_DIR = new URL('../../../docs/demo/skills/', import.meta.url);
 
 export const DEFAULT_WORKSPACE_NAME = 'default';
 export const SYSTEM_USER_EMAIL = 'you@local';
@@ -203,6 +269,17 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     },
     {
       workspaceId,
+      name: 'Test Quality Reviewer',
+      description: 'Flags untested branches, missing edge cases, over-mocking and flaky tests.',
+      provider: DEFAULT_PROVIDER,
+      model: DEFAULT_MODEL,
+      systemPrompt: TEST_QUALITY_REVIEWER_PROMPT,
+      enabled: true,
+      version: 1,
+      createdBy: userId,
+    },
+    {
+      workspaceId,
       name: 'Performance Reviewer',
       description: 'Catches N+1 queries, missing indexes, and hot-path allocations.',
       provider: DEFAULT_PROVIDER,
@@ -219,6 +296,50 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       .from(t.agents)
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, a.name)));
     if (!existing) await db.insert(t.agents).values(a);
+  }
+
+  // ---- Test Quality Reviewer's skills (S13), keyed by name ----
+  const [tqAgent] = await db
+    .select()
+    .from(t.agents)
+    .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, 'Test Quality Reviewer')));
+  for (const [order, sk] of TEST_QUALITY_SKILLS.entries()) {
+    let [skill] = await db
+      .select()
+      .from(t.skills)
+      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, sk.name)));
+    if (!skill) {
+      [skill] = await db
+        .insert(t.skills)
+        .values({ workspaceId, ...sk, source: 'manual', enabled: true, version: 1 })
+        .returning();
+      await db
+        .insert(t.skillVersions)
+        .values({ skillId: skill!.id, version: 1, body: sk.body, message: 'Initial version' })
+        .onConflictDoNothing();
+    }
+    await db
+      .insert(t.agentSkills)
+      .values({ agentId: tqAgent!.id, skillId: skill!.id, order })
+      .onConflictDoNothing();
+  }
+
+  // ---- API Contract skills, unlinked (no agent yet), keyed by name ----
+  for (const name of API_CONTRACT_SKILLS) {
+    const sk = parseSkillMarkdown(readFileSync(new URL(`${name}/SKILL.md`, DEMO_SKILLS_DIR), 'utf8'), name);
+    const [existing] = await db
+      .select()
+      .from(t.skills)
+      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, sk.name)));
+    if (existing) continue;
+    const [skill] = await db
+      .insert(t.skills)
+      .values({ workspaceId, ...sk, source: 'manual', enabled: true, version: 1 })
+      .returning();
+    await db
+      .insert(t.skillVersions)
+      .values({ skillId: skill!.id, version: 1, body: sk.body, message: 'Initial version' })
+      .onConflictDoNothing();
   }
 
   return { workspaceId, userId };

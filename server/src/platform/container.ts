@@ -22,11 +22,14 @@ import { OpenAIEmbedder } from '../adapters/embedder/openai.js';
 import { OpenRouterProvider } from '@devdigest/reviewer-core';
 import { estimateCost } from '../adapters/llm/pricing.js';
 import { PriceBook } from './price-book.js';
+import { fetchPublicUrl, type UrlFetcher } from '../adapters/http/url-fetcher.js';
 import { ConfigError } from './errors.js';
 import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
+import { resolveFeatureModel } from '../modules/settings/feature-models.js';
+import type { FeatureModelChoice, FeatureModelId } from '@devdigest/shared';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
 
@@ -51,6 +54,8 @@ export interface ContainerOverrides {
   /** repo-intel T3 adapters — only the indexer pipeline reads these. */
   depgraph?: DepGraph;
   tokenizer?: Tokenizer;
+  /** Skill import by URL — tests inject a canned response. */
+  fetchUrl?: UrlFetcher;
 }
 
 export class Container {
@@ -92,6 +97,11 @@ export class Container {
       getToken: () => this.secrets.get('GITHUB_TOKEN'),
     });
     return this._git;
+  }
+
+  /** Public-URL download with an SSRF guard (skill import by URL). */
+  get fetchUrl(): UrlFetcher {
+    return this.overrides.fetchUrl ?? fetchPublicUrl;
   }
 
   get agentsRepo(): AgentsRepository {
@@ -159,6 +169,11 @@ export class Container {
     if (!token) throw new ConfigError('GITHUB_TOKEN is not configured');
     this._github = new OctokitGitHubClient(token);
     return this._github;
+  }
+
+  /** Provider+model for a system LLM feature: workspace Settings override, else registry default. */
+  featureModel(workspaceId: string, id: FeatureModelId): Promise<FeatureModelChoice> {
+    return resolveFeatureModel(this, workspaceId, id);
   }
 
   /** Resolve an LLM provider by id; constructs from the secret key, cached. */

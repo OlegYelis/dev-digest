@@ -1,6 +1,6 @@
 import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
-import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
+import { reviewPullRequest, countBlockers, scanForInjection } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
@@ -183,6 +183,8 @@ export class ReviewRunExecutor {
 
       const task = taskLine(pull) + rankNote;
 
+      const skills = await this.loadSkills(agent.id, runId, runLog);
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -200,6 +202,8 @@ export class ReviewRunExecutor {
         ...(callersDigest ? { callers: callersDigest } : {}),
         // T3 — repo skeleton, same omit-when-empty contract.
         ...(repoMap ? { repoMap } : {}),
+        // S9 — omitted when empty so the prompt stays byte-identical.
+        ...(skills.length ? { skills } : {}),
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
@@ -313,6 +317,39 @@ export class ReviewRunExecutor {
       this.container.runBus.complete(runId);
       throw err;
     }
+  }
+
+  /**
+   * S9–S11 — the agent's linked, enabled skills as prompt blocks (in link order).
+   * Logs one `Skills:` line and records `agent_run_skills` right away, so failed
+   * or cancelled runs still count as "pulled". Returns [] when there are none.
+   */
+  private async loadSkills(agentId: string, runId: string, runLog: RunLogger): Promise<string[]> {
+    // Checked in the agent's Skills tab AND globally enabled.
+    const checked = (await this.agents.linkedSkills(agentId))
+      .filter((l) => l.enabled && l.skill.enabled)
+      .map((l) => l.skill);
+    // Skills flagged by the injection scan are blocked even when enabled.
+    const flagged = checked.filter((s) => scanForInjection(s.name, s.description, s.body).length);
+    if (flagged.length) runLog.info(`Skills blocked (injection detected): ${flagged.map((s) => s.name).join(', ')}`);
+    const enabled = checked.filter((s) => !flagged.includes(s));
+    if (enabled.length === 0) return [];
+    const blocks = enabled.map((s) => `### Skill: ${s.name}\n${s.description}\n\n${s.body}`);
+    const data = enabled.map((s, i) => ({
+      id: s.id,
+      name: s.name,
+      version: s.version,
+      tokens: Math.ceil(blocks[i]!.length / 4),
+    }));
+    const total = data.reduce((n, d) => n + d.tokens, 0);
+    // RunEventKind has no 'skills' member (contract is fixed), so this is an
+    // 'info' event identified by its "Skills:" prefix.
+    runLog.info(`Skills: ${enabled.map((s) => s.name).join(', ')} (~${total} tokens)`, data);
+    await this.repo.recordRunSkills(
+      runId,
+      enabled.map((s, order) => ({ skillId: s.id, skillVersion: s.version, order })),
+    );
+    return blocks;
   }
 
   /**

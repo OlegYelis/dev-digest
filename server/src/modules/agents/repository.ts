@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
 import type { CiFailOn, Provider, ReviewStrategy } from '@devdigest/shared';
@@ -46,6 +46,14 @@ export interface UpdateAgent {
 export interface LinkedSkillRow {
   skill: typeof t.skills.$inferSelect;
   order: number;
+  /** false = unchecked in the agent's Skills tab (kept for its position, not injected). */
+  enabled: boolean;
+}
+
+/** One row of the agent's ordered skill list (Skills tab). */
+export interface SkillListItem {
+  skillId: string;
+  enabled: boolean;
 }
 
 export class AgentsRepository {
@@ -188,30 +196,50 @@ export class AgentsRepository {
 
   // ---- agent_skills link table (A2 owns the agent side) -------------------
 
-  /** Skills linked to an agent, in `order` ascending. */
+  /** Skills linked to an agent (checked and unchecked), in `order` ascending. */
   async linkedSkills(agentId: string): Promise<LinkedSkillRow[]> {
-    const rows = await this.db
-      .select({ skill: t.skills, order: t.agentSkills.order })
+    return this.db
+      .select({ skill: t.skills, order: t.agentSkills.order, enabled: t.agentSkills.enabled })
       .from(t.agentSkills)
       .innerJoin(t.skills, eq(t.agentSkills.skillId, t.skills.id))
       .where(eq(t.agentSkills.agentId, agentId))
       .orderBy(asc(t.agentSkills.order));
-    return rows.map((r) => ({ skill: r.skill, order: r.order }));
   }
 
+  /** True when every id names a skill in this workspace (link guard). */
+  async skillsInWorkspace(workspaceId: string, skillIds: string[]): Promise<boolean> {
+    const unique = [...new Set(skillIds)];
+    if (unique.length === 0) return true;
+    const rows = await this.db
+      .select({ id: t.skills.id })
+      .from(t.skills)
+      .where(and(eq(t.skills.workspaceId, workspaceId), inArray(t.skills.id, unique)));
+    return rows.length === unique.length;
+  }
+
+  /** Name/description/body of the given skills (for the injection check on link). */
+  async skillTexts(skillIds: string[]): Promise<{ name: string; description: string; body: string }[]> {
+    if (skillIds.length === 0) return [];
+    return this.db
+      .select({ name: t.skills.name, description: t.skills.description, body: t.skills.body })
+      .from(t.skills)
+      .where(inArray(t.skills.id, [...new Set(skillIds)]));
+  }
+
+  /** Ids of the agent's checked skills, in order. */
   async skillIdsForAgent(agentId: string): Promise<string[]> {
     const links = await this.linkedSkills(agentId);
-    return links.map((l) => l.skill.id);
+    return links.filter((l) => l.enabled).map((l) => l.skill.id);
   }
 
   /** Link a skill to an agent at a given order (idempotent: upserts order). */
   async linkSkill(agentId: string, skillId: string, order: number): Promise<void> {
     await this.db
       .insert(t.agentSkills)
-      .values({ agentId, skillId, order })
+      .values({ agentId, skillId, order, enabled: true })
       .onConflictDoUpdate({
         target: [t.agentSkills.agentId, t.agentSkills.skillId],
-        set: { order },
+        set: { order, enabled: true },
       });
   }
 
@@ -222,15 +250,17 @@ export class AgentsRepository {
   }
 
   /**
-   * Replace the full set of linked skills for an agent with `skillIds`, assigning
-   * order = index. Used by the "Skills" editor tab (attach/reorder). Skills not in
-   * the list are unlinked.
+   * Replace the agent's ordered skill list with `items`, assigning order = index.
+   * Unchecked items stay as rows (enabled=false) so they keep their place; skills
+   * not in the list are unlinked. Used by the agent editor's Skills tab.
    */
-  async setSkills(agentId: string, skillIds: string[]): Promise<void> {
-    await this.db.delete(t.agentSkills).where(eq(t.agentSkills.agentId, agentId));
-    if (skillIds.length === 0) return;
-    await this.db
-      .insert(t.agentSkills)
-      .values(skillIds.map((skillId, i) => ({ agentId, skillId, order: i })));
+  async setSkills(agentId: string, items: SkillListItem[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.delete(t.agentSkills).where(eq(t.agentSkills.agentId, agentId));
+      if (items.length === 0) return;
+      await tx
+        .insert(t.agentSkills)
+        .values(items.map((it, i) => ({ agentId, skillId: it.skillId, order: i, enabled: it.enabled })));
+    });
   }
 }

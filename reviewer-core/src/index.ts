@@ -18,6 +18,7 @@ export {
   type PromptParts,
   type AssembledPrompt,
 } from './prompt.js';
+export { scanForInjection, type InjectionRule } from './injection.js';
 
 // Citation grounding — the mandatory mechanical gate for diff findings.
 export { groundFindings, groundingSummary, type GroundingResult } from './grounding.js';
