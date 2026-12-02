@@ -51,5 +51,6 @@ export const s = {
     fontSize: 12,
     color: "var(--text-secondary)",
   } satisfies CSSProperties,
+  footer: { display: "flex", justifyContent: "flex-end", marginTop: 16, opacity: 0.8 } satisfies CSSProperties,
   empty: { margin: 0, fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
 } as const;

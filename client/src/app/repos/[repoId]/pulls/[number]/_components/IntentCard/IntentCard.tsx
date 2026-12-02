@@ -41,7 +41,7 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
   const bodyEmpty = rec?.sources.some((x) => x.kind === "pr_body" && x.status === "skipped");
 
   const button = (
-    <Button kind="secondary" icon="RefreshCw" loading={detect.isPending} onClick={() => detect.mutate()}>
+    <Button kind="ghost" size="sm" icon="RefreshCw" loading={detect.isPending} onClick={() => detect.mutate()}>
       {detect.isPending ? t("intent.detecting") : rec ? t("intent.redetect") : t("intent.detect")}
     </Button>
   );
@@ -54,7 +54,6 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
         </div>
         {rec?.confidence === "low" && <Badge color="var(--warn)">{t("intent.lowConfidence")}</Badge>}
         {rec?.stale && <Badge color="var(--warn)">{t("intent.stale")}</Badge>}
-        {!isLoading && button}
       </div>
 
       {isLoading && <Skeleton height={48} />}
@@ -92,6 +91,8 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
           )}
         </>
       )}
+      {/* Secondary action: muted, at the very bottom of the card after all content. */}
+      {!isLoading && <div style={s.footer}>{button}</div>}
     </Card>
   );
 }
