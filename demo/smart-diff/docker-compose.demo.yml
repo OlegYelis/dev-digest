@@ -1,0 +1,8 @@
+# DEMO ONLY — Smart Diff showcase. Intentionally contains review findings.
+services:
+  db:
+    image: postgres:latest # unpinned image tag
+    environment:
+      POSTGRES_PASSWORD: postgres # default password committed to the repo
+    ports:
+      - "0.0.0.0:5432:5432" # database exposed on all interfaces
