@@ -22,7 +22,7 @@ function Scope({ label, items, positive }: { label: string; items: string[]; pos
         <ul style={s.list}>
           {items.map((x) => (
             <li key={x} style={s.item}>
-              <span style={s.dot} />
+              <span style={positive ? { ...s.dot, background: "var(--ok)" } : s.dot} />
               <span>{x}</span>
             </li>
           ))}
