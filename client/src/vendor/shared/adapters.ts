@@ -133,6 +133,8 @@ export interface GitHubClient {
   ): Promise<PrReviewComment>;
   openPullRequest(repo: RepoRef, payload: OpenPrPayload): Promise<{ url: string }>;
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
+  /** Raw text of a file at `ref`. Throws on 404/403 or when larger than `maxBytes`. */
+  getFileText(repo: RepoRef, path: string, ref: string, maxBytes: number): Promise<string>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }

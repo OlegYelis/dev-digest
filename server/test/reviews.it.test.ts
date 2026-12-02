@@ -119,6 +119,14 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
         git: new MockGitClient({ diff: DIFF }),
         llm: {
           [provider]: new MockLLMProvider(provider, { structured }),
+          // Seeded agents + the intent classifier default to openrouter; without
+          // this mock they would hit the real API (server/INSIGHTS.md).
+          openrouter: new MockLLMProvider('openai', {
+            structured,
+            structuredBySchema: {
+              Intent: { intent: 'i', in_scope: [], out_of_scope: [], risk_areas: [] },
+            },
+          }),
         },
       },
     });

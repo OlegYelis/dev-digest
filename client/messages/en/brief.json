@@ -5,6 +5,20 @@
     "risks": "Risks",
     "history": "PR history"
   },
+  "intent": {
+    "inScope": "In scope",
+    "outOfScope": "Out of scope",
+    "riskAreas": "Risk areas",
+    "detect": "Detect intent",
+    "redetect": "Re-detect",
+    "detecting": "Detecting…",
+    "empty": "Intent has not been detected for this PR yet.",
+    "lowConfidence": "Low confidence",
+    "stale": "Outdated — PR updated",
+    "missingContext": "Missing context: {list}",
+    "emptyBody": "PR description is empty",
+    "none": "None stated"
+  },
   "noRisks": "No notable risks flagged.",
   "noHistory": "No prior PRs overlap these files.",
   "overlap": "{count} overlap",

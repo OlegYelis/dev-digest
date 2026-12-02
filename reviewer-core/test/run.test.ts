@@ -136,3 +136,35 @@ describe('reviewPullRequest (engine)', () => {
     expect(seen.every((s) => s === 'sess-abc')).toBe(true);
   });
 });
+
+describe('reviewPullRequest — scope filter', () => {
+  const mk = (id: string, line: number, conf: number, scope: string) => ({
+    id, severity: 'CRITICAL', category: 'bug', title: `t-${id}`, file: 'src/config.ts',
+    start_line: line, end_line: line, rationale: 'r', confidence: conf, kind: 'finding', scope,
+  });
+
+  it('keeps one out-of-scope signal, recomputes the score, ignores ungrounded', async () => {
+    const fx = {
+      verdict: 'comment', summary: 's', score: 1,
+      findings: [mk('a', 11, 0.5, 'out_of_scope'), mk('b', 11, 0.7, 'out_of_scope'), mk('ghost', 999, 0.99, 'out_of_scope')],
+    };
+    const llm = new MockLLMProvider('openai', { structured: fx });
+    const diff = await new MockGitClient().diff();
+    const events: string[] = [];
+    const o = await reviewPullRequest({
+      systemPrompt: 's', model: 'm', diff, llm, intent: 'Intent: x', onEvent: (e) => events.push(e.msg),
+    });
+    expect(o.review.findings.map((x) => x.id)).toEqual(['b']);
+    expect(o.scopeFiltered).toHaveLength(1);
+    expect(o.review.score).toBe(65);
+    expect(events.some((m) => m.startsWith('Scope filter: dropped 1'))).toBe(true);
+  });
+
+  it('does nothing without an intent', async () => {
+    const fx = { verdict: 'comment', summary: 's', score: 1, findings: [mk('a', 11, 0.5, 'out_of_scope'), mk('b', 11, 0.7, 'out_of_scope')] };
+    const llm = new MockLLMProvider('openai', { structured: fx });
+    const o = await reviewPullRequest({ systemPrompt: 's', model: 'm', diff: await new MockGitClient().diff(), llm });
+    expect(o.review.findings).toHaveLength(2);
+    expect(o.scopeFiltered).toEqual([]);
+  });
+});

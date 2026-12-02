@@ -88,3 +88,23 @@ describe('assemblePrompt — ## Skills (system message)', () => {
     expect(none.messages[0]!.content).not.toContain('## Skills');
   });
 });
+
+describe('assemblePrompt — PR intent section', () => {
+  it('renders a wrapped section after the description and before memory', () => {
+    const { messages, assembly } = assemblePrompt({
+      system: 'S', diff: 'D', prDescription: 'DESC', memory: ['m'], intent: 'Intent: do X',
+    });
+    const u = messages[1]!.content;
+    expect(u).toContain('## PR intent\n<untrusted source="intent">\nIntent: do X\n</untrusted>');
+    expect(u).toContain('`scope`');
+    expect(u.indexOf('## PR description')).toBeLessThan(u.indexOf('## PR intent'));
+    expect(u.indexOf('## PR intent')).toBeLessThan(u.indexOf('## Relevant memory'));
+    expect(assembly.intent).toContain('Intent: do X');
+  });
+  it('is byte-identical without an intent', () => {
+    const a = assemblePrompt({ system: 'S', diff: 'D', prDescription: 'P' });
+    const b = assemblePrompt({ system: 'S', diff: 'D', prDescription: 'P', intent: '  ' });
+    expect(b.messages).toEqual(a.messages);
+    expect(a.assembly.intent).toBeUndefined();
+  });
+});

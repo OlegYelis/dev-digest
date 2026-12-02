@@ -18,6 +18,18 @@ export {
   type PromptParts,
   type AssembledPrompt,
 } from './prompt.js';
+export {
+  outlineDiff,
+  buildIntentPrompt,
+  classifyIntent,
+  applyScopeFilter,
+  renderIntent,
+  INTENT_BODY_MAX_CHARS,
+  MAX_SOURCE_CHARS,
+  type IntentPromptInput,
+  type ClassifyIntentResult,
+  type ScopeFilterResult,
+} from './intent.js';
 export { scanForInjection, type InjectionRule } from './injection.js';
 
 // Citation grounding — the mandatory mechanical gate for diff findings.

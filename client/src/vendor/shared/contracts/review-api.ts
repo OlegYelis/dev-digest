@@ -56,8 +56,36 @@ export const ReviewRunResponse = z.object({
 });
 export type ReviewRunResponse = z.infer<typeof ReviewRunResponse>;
 
-/** Intent persisted for a PR (the Intent plus the pr_id it scopes). */
-export const PrIntentRecord = Intent.extend({ pr_id: z.string() });
+export const IntentSourceKind = z.enum(['pr_title', 'pr_body', 'issue', 'doc', 'files']);
+export type IntentSourceKind = z.infer<typeof IntentSourceKind>;
+
+export const IntentSourceStatus = z.enum(['used', 'unavailable', 'skipped']);
+export type IntentSourceStatus = z.infer<typeof IntentSourceStatus>;
+
+/** One input the intent classifier looked at (or could not reach). */
+export const IntentSource = z.object({
+  kind: IntentSourceKind,
+  ref: z.string(),
+  status: IntentSourceStatus,
+  reason: z.string().nullish(),
+});
+export type IntentSource = z.infer<typeof IntentSource>;
+
+export const IntentConfidence = z.enum(['high', 'low']);
+export type IntentConfidence = z.infer<typeof IntentConfidence>;
+
+/** Intent persisted for a PR (the Intent plus detection metadata). */
+export const PrIntentRecord = Intent.extend({
+  pr_id: z.string(),
+  head_sha: z.string(),
+  /** True when the PR head moved since this intent was detected. */
+  stale: z.boolean(),
+  confidence: IntentConfidence,
+  sources: z.array(IntentSource),
+  provider: z.string().nullable(),
+  model: z.string().nullable(),
+  detected_at: z.string(),
+});
 export type PrIntentRecord = z.infer<typeof PrIntentRecord>;
 
 /** Smart-diff response for a PR (the SmartDiff). */

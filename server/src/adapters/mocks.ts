@@ -125,6 +125,10 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** getIssue overrides by number; 'error' makes it throw (e.g. 404). */
+  issues?: Record<number, IssueMeta | 'error'>;
+  /** getFileText fixtures by path; a missing path throws (404). */
+  files?: Record<string, string>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -231,7 +235,17 @@ export class MockGitHubClient implements GitHubClient {
   }
 
   async getIssue(_repo: RepoRef, n: number): Promise<IssueMeta> {
+    const o = this.opts.issues?.[n];
+    if (o === 'error') throw new Error('Not Found');
+    if (o) return o;
     return { number: n, title: `Issue #${n}`, body: 'mock issue', state: 'open' };
+  }
+
+  async getFileText(_repo: RepoRef, path: string, _ref: string, maxBytes: number): Promise<string> {
+    const text = this.opts.files?.[path];
+    if (text === undefined) throw new Error('Not Found');
+    if (text.length > maxBytes) throw new Error('file too large');
+    return text;
   }
 
   async currentLogin(): Promise<string> {

@@ -9,6 +9,7 @@ import { queryKeys } from "./keys";
 import { notify } from "../toast";
 import type {
   FindingActionKind,
+  PrIntentRecord,
   PrReviewComment,
   ReviewRecord,
   ReviewRunResponse,
@@ -57,9 +58,31 @@ export function useInvalidatePrRuns(prId: string | null | undefined) {
       if (prId) qc.invalidateQueries({ queryKey: queryKeys.prActiveRuns(prId) });
     },
     history: () => {
-      if (prId) qc.invalidateQueries({ queryKey: queryKeys.prRuns(prId) });
+      if (prId) {
+        qc.invalidateQueries({ queryKey: queryKeys.prRuns(prId) });
+        // A finished run may have (re)detected the intent.
+        qc.invalidateQueries({ queryKey: queryKeys.prIntent(prId) });
+      }
     },
   };
+}
+
+// ---- Detected PR intent (null until detected) ----
+export function usePrIntent(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.prIntent(prId),
+    queryFn: () => api.get<PrIntentRecord | null>(`/pulls/${prId}/intent`),
+    enabled: !!prId,
+  });
+}
+
+/** (Re-)detect the intent; the response replaces the cached record. */
+export function useDetectIntent(prId: string | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<PrIntentRecord>(`/pulls/${prId}/intent/detect`),
+    onSuccess: (rec) => qc.setQueryData(queryKeys.prIntent(prId), rec),
+  });
 }
 
 // ---- Persisted reviews + findings for a PR ----

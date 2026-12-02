@@ -1,6 +1,6 @@
 import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
-import { reviewPullRequest, countBlockers, scanForInjection } from '@devdigest/reviewer-core';
+import { reviewPullRequest, countBlockers, scanForInjection, renderIntent } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
@@ -8,6 +8,8 @@ import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './reposit
 import { REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
+import type { IntentService } from './intent.js';
+import { toIntentDto } from './helpers.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -45,6 +47,7 @@ export class ReviewRunExecutor {
     private container: Container,
     private repo: ReviewRepository,
     private agents: Container['agentsRepo'],
+    private intentService: IntentService,
   ) {}
 
   /**
@@ -104,6 +107,10 @@ export class ReviewRunExecutor {
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
 
+    // PR intent: cached when the head sha is unchanged, else detected. Best-effort —
+    // any failure just means a review without the scope filter, never a failed run.
+    const intentText = await this.resolveIntent(workspaceId, pull, repo, diff, runLog, logger);
+
     for (const { agent, runId } of jobs) {
       const agentStart = Date.now();
       logger?.info(
@@ -111,7 +118,7 @@ export class ReviewRunExecutor {
         `review: agent "${agent.name}" started (${agent.provider}/${agent.model})`,
       );
       try {
-        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog);
+        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog, intentText, logger);
         logger?.info(
           {
             runId,
@@ -134,6 +141,35 @@ export class ReviewRunExecutor {
     }
   }
 
+  /** Rendered intent for the reviewer prompt, or undefined when unavailable. */
+  private async resolveIntent(
+    workspaceId: string,
+    pull: PullRow,
+    repo: typeof schema.repos.$inferSelect,
+    diff: UnifiedDiff,
+    runLog: RunLogger,
+    logger?: Logger,
+  ): Promise<string | undefined> {
+    try {
+      return await runLog.step('Detecting PR intent', async () => {
+        const cached = await this.repo.getIntent(pull.id);
+        if (cached && cached.headSha === pull.headSha) {
+          runLog.info(`Intent: cached (sha ${pull.headSha.slice(0, 7)})`);
+          return renderIntent(toIntentDto(cached, pull.headSha));
+        }
+        const rec = await this.intentService.detect(workspaceId, pull, repo, {
+          diff,
+          ...(logger ? { logger } : {}),
+          onInfo: (m) => runLog.info(m),
+        });
+        return renderIntent(rec);
+      });
+    } catch (err) {
+      runLog.info(`Intent unavailable — reviewing without scope filter: ${(err as Error).message}`);
+      return undefined;
+    }
+  }
+
   /** Execute a single agent's review against a PR, streaming progress. */
   private async runOneAgent(
     workspaceId: string,
@@ -143,6 +179,8 @@ export class ReviewRunExecutor {
     agent: AgentRow,
     runId: string,
     parentLog: RunLogger,
+    intentText?: string,
+    logger?: Logger,
   ): Promise<RunOutcome> {
     const start = Date.now();
     // Narrow the fanned-out pre-work logger to THIS run; the shared diff/intent
@@ -207,6 +245,7 @@ export class ReviewRunExecutor {
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
+        ...(intentText ? { intent: intentText } : {}),
         task,
         sessionId: `${repo.owner}/${repo.name}#${pull.number}:${agent.name}`,
         onEvent: (e) => runLog.event(e.kind, e.msg, e.data),
@@ -217,6 +256,24 @@ export class ReviewRunExecutor {
       const { tokensIn, tokensOut, costUsd, grounding } = outcome;
 
       const keptFindings = outcome.review.findings;
+
+      // Second record of the two-call pair (the classifier logged its own).
+      const a = outcome.assembly;
+      logger?.info(
+        {
+          runId,
+          call: 'review',
+          provider: agent.provider,
+          model: agent.model,
+          components: (['system', 'skills', 'memory', 'specs', 'callers', 'repo_map', 'pr_description', 'intent', 'user'] as const)
+            .filter((k) => a[k])
+            .map((k) => ({ name: k, chars: a[k]!.length, tokens: Math.ceil(a[k]!.length / 4) })),
+          tokensIn,
+          tokensOut,
+          scopeFiltered: outcome.scopeFiltered.length,
+        },
+        'review: prompt components',
+      );
 
       // ---- Persist review + findings ----------------------------------------
       const review = await this.repo.insertReview({

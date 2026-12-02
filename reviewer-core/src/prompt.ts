@@ -34,7 +34,7 @@ export function wrapUntrusted(label: string, content: string): string {
 }
 
 /** Cap the PR description so a huge author body can't blow the token budget. */
-const MAX_PR_DESCRIPTION_CHARS = 4000;
+export const MAX_PR_DESCRIPTION_CHARS = 4000;
 
 export interface PromptParts {
   /** Agent's system prompt (trusted). */
@@ -66,6 +66,12 @@ export interface PromptParts {
    * undefined → section omitted.
    */
   prDescription?: string;
+  /**
+   * Detected PR intent (rendered text: summary, scope lists, risk areas). The
+   * classifier output derives from untrusted PR text → delimiter-wrapped.
+   * Undefined → section omitted and the prompt is byte-identical to before.
+   */
+  intent?: string;
   /** The unified diff / user task (untrusted content). */
   diff: string;
   /** Optional task framing line, e.g. "Review PR #482 '…'". */
@@ -109,6 +115,14 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
   if (prDescription) {
     userSections.push(`## PR description\n${wrapUntrusted('pr-description', prDescription)}`);
   }
+  const intentBlock =
+    parts.intent && parts.intent.trim().length > 0 ? wrapUntrusted('intent', parts.intent) : undefined;
+  if (intentBlock) {
+    userSections.push(
+      `## PR intent\n${intentBlock}\n` +
+        'Set each finding\'s `scope` to `in_scope` or `out_of_scope` relative to this intent; scope never lowers severity.',
+    );
+  }
   if (memoryBlock) userSections.push(`## Relevant memory\n${memoryBlock}`);
   if (parts.repoMap && parts.repoMap.trim().length > 0) {
     userSections.push(`## Repo skeleton\n${wrapUntrusted('repo-map', parts.repoMap)}`);
@@ -136,6 +150,7 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
     callers: parts.callers ?? null,
     repo_map: parts.repoMap ?? null,
     pr_description: prDescription ?? null,
+    ...(intentBlock ? { intent: intentBlock } : {}),
     user,
   };
 

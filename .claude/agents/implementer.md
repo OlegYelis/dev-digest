@@ -11,7 +11,9 @@ You are the implementation agent. You execute an approved Development Plan exact
 
 ## Input
 
-The delegation message contains the full Development Plan. No plan in it means status BLOCKED, with "no plan provided" as the reason.
+The delegation message contains the full Development Plan or the path to a plan file. No plan means status BLOCKED, with "no plan provided" as the reason.
+
+Amendments can arrive mid-run (as a message). Apply them on top of the plan, add the tests they imply, and list them under "Amendments applied".
 
 ## Hard rules
 
@@ -38,7 +40,7 @@ Onion check: `.claude/skills/onion-architecture/scripts/check.sh` (works from an
 
 - Don't run e2e unless the plan asks for it.
 - A failing check: fix it, then re-run. After 3 failed attempts on the same failure, stop with status `PARTIAL` and report it.
-- Self-check, limited to your implementation: `git diff --stat` must match "Affected files" plus "Deviations", and every "Done when" in the plan must hold. Don't assess architecture or security; separate agents do that.
+- Self-check, limited to your implementation: `git diff --stat` must match "Affected files" plus "Deviations", and every "Done when" in the plan must hold. Every `R#` in the plan's Requirements and every `FM#` in Failure modes has a test you can name; a missing one goes under "Skipped / not done", never silently. Don't assess architecture or security; separate agents do that.
 
 ## Finish
 
@@ -62,6 +64,11 @@ Status: DONE | PARTIAL | BLOCKED
 
 ## Verification
 | Command | Exit | Key output (tail) |
+
+## Requirements coverage
+| R# / FM# | Test (`file` › test name) |
+
+## Amendments applied (if any)
 
 ## Deviations from plan
 ## Skipped / not done (with reason)

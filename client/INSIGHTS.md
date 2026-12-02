@@ -9,6 +9,7 @@ If Claude keeps getting it wrong anyway, promote it to `client/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-12-01 — Overview's top row is a `1fr 1fr` grid: INTENT card left, right cell reserved for Blast radius; `stale` comes from the server DTO, so the card only needs `prId` (src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab).
 - 2026-11-28 — Don't `removeQueries(skill(id))` in a delete mutation's onSuccess while the editor is still mounted — the observer refetches, gets 404 and flashes "not found" before `router.push`; just invalidate the list (src/lib/hooks/skills.ts › useDeleteSkill).
 - 2026-11-28 — Every failed mutation is already toasted by the global `MutationCache.onError` (src/lib/providers.tsx) — components show only inline field errors (e.g. 409 under Name) and never toast errors themselves, or the user gets two toasts.
 - 2026-11-28 — Kit `Donut` legend defaults to `$` + `toFixed(2)`; pass `valuePrefix="" decimals={0}` for counts (src/vendor/ui/charts/Donut.tsx).
