@@ -42,6 +42,15 @@ Ask at most 3–5 targeted questions, then stop.
 3. Remember `@devdigest/shared` is vendored twice (`server/src/vendor/shared`, `client/src/vendor/shared`) — check both when contracts are involved.
 4. Read the actual code paths, not just matches; follow callers and imports.
 5. Use `git log -S`, `git log --follow`, `git blame` for "why/when" questions.
+6. **Feature scaffolding sweep** (when the question is "what exists for feature X"). The starter often pre-declares pieces of later milestones. Grep the feature name and its variants in:
+   - contracts in both `vendor/shared` copies, including aliases such as `*Response`/`*Request` in `review-api.ts` and `platform.ts`;
+   - `client/messages/en/*.json` keys;
+   - `client/src/vendor/ui` primitives such as badges and severity tokens;
+   - the module registry comments in `server/src/modules/index.ts`;
+   - the README roadmap.
+
+   Report declared-but-unused items as **intended extension points**, not dead code. Give the declaration site and every reference. Before you call a symbol "unused" or "has no producer", grep that exact symbol name across `server/`, `client/` and `reviewer-core/`.
+7. Prefer the **highest-level reusable unit**: a component such as `SeverityBadge` over raw tokens such as `SEV`, and an existing helper such as `keysForLine`/`partitionThreads` over a description of how to re-derive it.
 
 ### Report format — Repository
 
