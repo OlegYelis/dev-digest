@@ -136,6 +136,7 @@ export const RepoInput = z.object({
   // Length cap only — which URLs are accepted (github.com only) is decided by
   // the server's parseRepoUrl, not by this schema.
   url: z.string().url().max(300),
+  provider: z.enum(['github', 'gitlab']),
 });
 export type RepoInput = z.infer<typeof RepoInput>;
 
@@ -144,10 +145,11 @@ export const Repo = z.object({
   workspace_id: z.string(),
   owner: z.string(),
   name: z.string(),
-  full_name: z.string(),
-  default_branch: z.string(),
+  slug: z.string(),
+  default_branch: z.string().nullable(),
   clone_path: z.string().nullable(),
-  last_polled_at: z.string().nullable(),
+  last_polled_at: z.number().nullable(),
+  description: z.string().nullable().optional(),
   created_by: z.string().nullable(),
 });
 export type Repo = z.infer<typeof Repo>;
