@@ -4,8 +4,8 @@ import { countFlagged, flaggedPaths, joinGroups } from "./helpers";
 
 const file = (path: string): PrFile => ({ path, additions: 1, deletions: 0, patch: null }) as PrFile;
 const sf = (path: string) => ({ path, additions: 1, deletions: 0, finding_lines: [] });
-const finding = (file: string, dismissed = false): FindingRecord =>
-  ({ file, dismissed_at: dismissed ? "x" : null }) as FindingRecord;
+const finding = (file: string, dismissed = false, severity = "WARNING"): FindingRecord =>
+  ({ file, severity, dismissed_at: dismissed ? "x" : null }) as FindingRecord;
 
 describe("joinGroups", () => {
   it("maps paths to PrFiles, skips unknown ones, appends unmatched PrFiles to core (FM7)", () => {
@@ -33,7 +33,18 @@ describe("flaggedPaths / countFlagged", () => {
       finding("b.ts"),
       finding("c.ts", true),
     ]);
-    expect([...flagged].sort()).toEqual(["a.ts", "b.ts"]);
-    expect(countFlagged([file("a.ts"), file("b.ts"), file("c.ts")], flagged)).toBe(2);
+    expect([...flagged.keys()].sort()).toEqual(["a.ts", "b.ts"]);
+    expect(countFlagged([file("a.ts"), file("b.ts"), file("c.ts")], flagged).count).toBe(2);
+  });
+
+  it("group severity is the worst file severity; dismissed blockers don't count", () => {
+    const flagged = flaggedPaths([
+      finding("a.ts", false, "SUGGESTION"),
+      finding("b.ts", false, "WARNING"),
+      finding("b.ts", true, "CRITICAL"),
+    ]);
+    expect(flagged.get("b.ts")).toBe("WARNING");
+    expect(countFlagged([file("a.ts"), file("b.ts")], flagged)).toEqual({ count: 2, severity: "WARNING" });
+    expect(countFlagged([file("a.ts")], flagged)).toEqual({ count: 1, severity: "SUGGESTION" });
   });
 });

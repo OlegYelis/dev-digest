@@ -1,4 +1,5 @@
-import type { FindingRecord, PrFile, SmartDiffResponse, SmartDiffRole } from "@devdigest/shared";
+import type { FindingRecord, PrFile, Severity, SmartDiffResponse, SmartDiffRole } from "@devdigest/shared";
+import { maxSeverity, worstSeverity } from "@/lib/severity";
 
 export interface JoinedGroup {
   role: SmartDiffRole;
@@ -29,12 +30,30 @@ export function joinGroups(smart: SmartDiffResponse, prFiles: PrFile[]): JoinedG
   return groups.filter((g) => g.files.length > 0);
 }
 
-/** Paths with at least one active (non-dismissed) finding. */
-export function flaggedPaths(findings: FindingRecord[]): Set<string> {
-  return new Set(findings.filter((f) => !f.dismissed_at).map((f) => f.file));
+/** Worst active (non-dismissed) finding severity per path. */
+export function flaggedPaths(findings: FindingRecord[]): Map<string, Severity> {
+  const byPath = new Map<string, FindingRecord[]>();
+  for (const f of findings) byPath.set(f.file, [...(byPath.get(f.file) ?? []), f]);
+  const out = new Map<string, Severity>();
+  for (const [path, list] of byPath) {
+    const sev = worstSeverity(list);
+    if (sev) out.set(path, sev);
+  }
+  return out;
 }
 
-/** Files of a group that have findings. */
-export function countFlagged(files: PrFile[], flagged: Set<string>): number {
-  return files.filter((f) => flagged.has(f.path)).length;
+/** Files of a group that have findings, and the worst severity among them. */
+export function countFlagged(
+  files: PrFile[],
+  flagged: Map<string, Severity>,
+): { count: number; severity: Severity | null } {
+  let count = 0;
+  let severity: Severity | null = null;
+  for (const f of files) {
+    const sev = flagged.get(f.path);
+    if (!sev) continue;
+    count++;
+    severity = maxSeverity(severity, sev);
+  }
+  return { count, severity };
 }

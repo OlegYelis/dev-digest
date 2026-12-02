@@ -22,6 +22,8 @@ import { OrderToggle, type DiffOrder } from "./_components/OrderToggle";
 import { countFlagged, flaggedPaths, joinGroups } from "./helpers";
 import { s } from "./styles";
 
+const NOT_FLAGGED = { count: 0, severity: null };
+
 interface DiffTabProps {
   prId: string | null;
   filesCount: number;
@@ -182,7 +184,7 @@ export function DiffTab({
               key={g.role}
               role={g.role}
               fileCount={g.files.length}
-              flaggedCount={hasReviews ? countFlagged(g.files, flagged) : 0}
+              flagged={hasReviews ? countFlagged(g.files, flagged) : NOT_FLAGGED}
             >
               {(filesOpen) => (
                 // Remount on change so every card takes the forced open state.

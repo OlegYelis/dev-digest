@@ -5,25 +5,27 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
-import type { SmartDiffRole } from "@devdigest/shared";
+import type { Severity, SmartDiffRole } from "@devdigest/shared";
+import { SEVERITY_DOT_COLOR } from "@/lib/severity";
 import { COLLAPSED_BY_DEFAULT, ROLE_COLOR, ROLE_LABEL_KEY, ROLE_SUBTITLE_KEY } from "../../constants";
 import { s } from "./styles";
 
 export function FileGroup({
   role,
   fileCount,
-  flaggedCount,
+  flagged,
   children,
 }: {
   role: SmartDiffRole;
   fileCount: number;
-  /** Files with findings; 0 hides the marker. */
-  flaggedCount: number;
+  /** Files with findings + their worst severity (marker colour); count 0 hides the marker. */
+  flagged: { count: number; severity: Severity | null };
   /** Renders the group's files; `filesOpen` forces every file card open/closed (null = default). */
   children: (filesOpen: boolean | null) => React.ReactNode;
 }) {
   const t = useTranslations("prReview");
-  const hasFlagged = flaggedCount > 0;
+  const { count: flaggedCount, severity } = flagged;
+  const hasFlagged = flaggedCount > 0 && severity !== null;
   // docs/boilerplate start collapsed unless they hold findings.
   const [open, setOpen] = React.useState(hasFlagged || !COLLAPSED_BY_DEFAULT.has(role));
   // Findings can arrive after mount (a review finishing): open the group then.
@@ -50,9 +52,9 @@ export function FileGroup({
           <span style={s.label}>{t(`smartDiff.${ROLE_LABEL_KEY[role]}`)}</span>
           <span style={s.subtitle}>{t(`smartDiff.${ROLE_SUBTITLE_KEY[role]}`)}</span>
           <span style={s.right}>
-            {flaggedCount > 0 && (
-              <span style={s.flagged} aria-label={t("smartDiff.flaggedFiles", { count: flaggedCount })}>
-                <span style={s.dot} />
+            {hasFlagged && (
+              <span style={s.flagged(SEVERITY_DOT_COLOR[severity])} aria-label={t("smartDiff.flaggedFiles", { count: flaggedCount })}>
+                <span style={s.dot(SEVERITY_DOT_COLOR[severity])} />
                 {flaggedCount}
               </span>
             )}

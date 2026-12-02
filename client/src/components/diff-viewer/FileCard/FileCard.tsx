@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
 import type { FindingRecord } from "@devdigest/shared";
 import type { PrFile } from "@/lib/types";
+import { SEVERITY_DOT_COLOR, worstSeverity } from "@/lib/severity";
 import { AUTO_EXPAND_MAX_LINES } from "../constants";
 import { parsePatch, type Line } from "../helpers";
 import {
@@ -77,7 +78,7 @@ export function FileCard({
     () => partitionFindings(fileFindings, renderedKeys),
     [fileFindings, renderedKeys],
   );
-  const hasFindings = fileFindings.some((f) => !f.dismissed_at);
+  const worst = React.useMemo(() => worstSeverity(fileFindings), [fileFindings]);
 
   const commentCount = commenting
     ? commenting.comments.filter((c) => c.path === file.path).length
@@ -91,12 +92,12 @@ export function FileCard({
         <span className="mono" style={s.filePath}>
           {file.path}
         </span>
-        {hasFindings && (
+        {worst && (
           <span
             role="img"
             aria-label={t("diffViewer.hasFindings")}
             title={t("diffViewer.hasFindings")}
-            style={s.findingsDot}
+            style={{ ...s.findingsDot, background: SEVERITY_DOT_COLOR[worst] }}
           />
         )}
         <span className="mono tnum" style={s.fileStat}>

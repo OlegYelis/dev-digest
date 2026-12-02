@@ -48,16 +48,25 @@ export const s = {
   label: { fontSize: 14, fontWeight: 600 } satisfies CSSProperties,
   subtitle: { fontSize: 12.5, color: "var(--text-muted)", flex: 1, minWidth: 0 } satisfies CSSProperties,
   right: { display: "inline-flex", alignItems: "center", gap: 12, fontSize: 12.5 } satisfies CSSProperties,
-  flagged: {
+  // Count takes the dot's colour (worst severity in the group).
+  flagged: (color: string): CSSProperties => ({
     display: "inline-flex",
     alignItems: "center",
     gap: 5,
     lineHeight: 1,
-    color: "var(--crit)",
+    color,
     fontWeight: 600,
-  } satisfies CSSProperties,
-  // Same size/colour as the file-card dot (diff-viewer `findingsDot`).
-  dot: { width: 8, height: 8, borderRadius: "50%", background: "var(--crit)", flexShrink: 0 } satisfies CSSProperties,
+  }),
+  // Same size as the file-card dot (diff-viewer `findingsDot`).
+  // Flex centres on the line box (incl. descender space); digits sit higher, so lift the dot to their optical centre.
+  dot: (color: string): CSSProperties => ({
+    width: 8,
+    height: 8,
+    borderRadius: "50%",
+    background: color,
+    flexShrink: 0,
+    transform: "translateY(-0.12em)",
+  }),
   count: { color: "var(--text-muted)" } satisfies CSSProperties,
   body: { marginTop: 6 } satisfies CSSProperties,
 } as const;
