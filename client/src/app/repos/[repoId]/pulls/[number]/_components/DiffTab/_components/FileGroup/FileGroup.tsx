@@ -1,0 +1,69 @@
+/* FileGroup — one role group of the smart diff: sticky header (chevron, colour
+   square, label + subtitle, flagged-files count, file count) and its files. */
+"use client";
+
+import React from "react";
+import { useTranslations } from "next-intl";
+import { Icon } from "@devdigest/ui";
+import type { SmartDiffRole } from "@devdigest/shared";
+import { COLLAPSED_BY_DEFAULT, ROLE_COLOR, ROLE_LABEL_KEY, ROLE_SUBTITLE_KEY } from "../../constants";
+import { s } from "./styles";
+
+export function FileGroup({
+  role,
+  fileCount,
+  flaggedCount,
+  children,
+}: {
+  role: SmartDiffRole;
+  fileCount: number;
+  /** Files with findings; 0 hides the marker. */
+  flaggedCount: number;
+  /** Renders the group's files; `filesOpen` forces every file card open/closed (null = default). */
+  children: (filesOpen: boolean | null) => React.ReactNode;
+}) {
+  const t = useTranslations("prReview");
+  const hasFlagged = flaggedCount > 0;
+  // docs/boilerplate start collapsed unless they hold findings.
+  const [open, setOpen] = React.useState(hasFlagged || !COLLAPSED_BY_DEFAULT.has(role));
+  // Findings can arrive after mount (a review finishing): open the group then.
+  React.useEffect(() => {
+    if (hasFlagged) setOpen(true);
+  }, [hasFlagged]);
+  const [filesOpen, setFilesOpen] = React.useState<boolean | null>(null);
+  // First click collapses every file; the next expands them all (opening the group if needed).
+  const toggleFiles = () => {
+    const next = !open || filesOpen === false;
+    setFilesOpen(next);
+    if (next) setOpen(true);
+  };
+  const filesLabel = t(filesOpen === false || !open ? "smartDiff.expandFiles" : "smartDiff.collapseFiles");
+  return (
+    <div>
+      <div style={s.headWrap}>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} style={s.head}>
+          <Icon.ChevronRight
+            size={14}
+            style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform .12s" }}
+          />
+          <span style={s.square(ROLE_COLOR[role])} />
+          <span style={s.label}>{t(`smartDiff.${ROLE_LABEL_KEY[role]}`)}</span>
+          <span style={s.subtitle}>{t(`smartDiff.${ROLE_SUBTITLE_KEY[role]}`)}</span>
+          <span style={s.right}>
+            {flaggedCount > 0 && (
+              <span style={s.flagged} aria-label={t("smartDiff.flaggedFiles", { count: flaggedCount })}>
+                <span style={s.dot} />
+                {flaggedCount}
+              </span>
+            )}
+            <span style={s.count}>{t("smartDiff.filesCount", { count: fileCount })}</span>
+          </span>
+        </button>
+        <button type="button" onClick={toggleFiles} aria-label={filesLabel} title={filesLabel} style={s.filesBtn}>
+          <Icon.ChevronsUpDown size={13} />
+        </button>
+      </div>
+      {open && <div style={s.body}>{children(filesOpen)}</div>}
+    </div>
+  );
+}

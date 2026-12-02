@@ -19,6 +19,7 @@ import {
   usePrReviews,
   usePrRuns,
 } from "@/lib/hooks/reviews";
+import { latestAgentFindings } from "@/components/findings-summary";
 import { useActiveRepo, useRepoNotFound } from "@/lib/repo-context";
 import { ApiError } from "@/lib/api";
 import { githubPrUrl } from "@/lib/github-urls";
@@ -27,6 +28,7 @@ import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
 import RunTraceDrawer from "../RunTraceDrawer";
+import { useRefetchWhenRunsSettle } from "./useRefetchWhenRunsSettle";
 import { s } from "./styles";
 
 export function PrDetailView() {
@@ -51,6 +53,8 @@ export function PrDetailView() {
   const invalidateRuns = useInvalidatePrRuns(prId);
   const liveRunIds = (activeRuns ?? []).map((r) => r.run_id);
   const reviewRunning = liveRunIds.length > 0;
+  // The diff tab doesn't mount RunStatus, so refresh reviews here when runs settle.
+  useRefetchWhenRunsSettle(reviewRunning, refetchReviews);
 
   const tab = search.get("tab") ?? "overview";
   const traceRunId = search.get("trace");
@@ -65,6 +69,8 @@ export function PrDetailView() {
   // Reviews come newest-first; each is its own run (grouped into accordions).
   const runs = reviews ?? [];
   const allFindings: FindingRecord[] = runs.flatMap((r) => r.findings);
+  // Latest review per agent, dismissed kept (DiffTab shows them muted, doesn't count them).
+  const diffFindings = React.useMemo(() => latestAgentFindings(runs), [runs]);
   const lethalTrifecta = allFindings.filter((f) => f.kind === "lethal_trifecta");
   const traceRun = traceRunId ? runs.find((r) => r.run_id === traceRunId) : undefined;
 
@@ -159,6 +165,12 @@ export function PrDetailView() {
             filesCount={pr.files_count}
             files={pr.files}
             canComment={pr.status === "open"}
+            findings={diffFindings}
+            hasReviews={runs.some((r) => r.kind === "review")}
+            additions={pr.additions}
+            deletions={pr.deletions}
+            repoFullName={repoFullName}
+            headSha={pr.head_sha}
           />
         )}
       </div>

@@ -7,6 +7,7 @@ import { seed } from '../src/db/seed.js';
 import { MockLLMProvider, MockEmbedder, MockGitClient } from '../src/adapters/mocks.js';
 import * as t from '../src/db/schema.js';
 import { and, eq } from 'drizzle-orm';
+import { SmartDiff } from '@devdigest/shared';
 import type { Review } from '@devdigest/shared';
 
 const hasDocker = await dockerAvailable();
@@ -416,6 +417,50 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     expect(total).toBeGreaterThan(0);
     const pulls = (await app.inject({ method: 'GET', url: `/repos/${pr.repoId}/pulls` })).json();
     expect(pulls.find((p: { id: string }) => p.id === pr.id).cost_usd).toBeCloseTo(total, 10);
+    await app.close();
+  });
+
+  it('GET /pulls/:id/smart-diff groups files, fills finding_lines, works without reviews, 404s', async () => {
+    const app = await appWith(REVIEW_FIXTURE);
+    const db = pg.handle.db;
+    const { pr } = await setupRepoAndPr(db, workspaceId);
+    await db.insert(t.prFiles).values([
+      { prId: pr.id, path: 'docs/a.md', additions: 2, deletions: 0 },
+      { prId: pr.id, path: 'src/a.test.ts', additions: 3, deletions: 1 },
+    ]);
+
+    // R23: before any review → groups present, no finding lines, no LLM involved
+    const before = await app.inject({ method: 'GET', url: `/pulls/${pr.id}/smart-diff` });
+    expect(before.statusCode).toBe(200);
+    const b = SmartDiff.parse(before.json());
+    expect(b.groups.map((g) => g.role)).toEqual(['core', 'tests', 'docs']);
+    expect(b.groups.flatMap((g) => g.files).every((f) => f.finding_lines.length === 0)).toBe(true);
+
+    const [review] = await db
+      .insert(t.reviews)
+      .values({ workspaceId, prId: pr.id, kind: 'review', verdict: 'comment' })
+      .returning();
+    await db.insert(t.findings).values({
+      reviewId: review!.id,
+      file: 'src/config.ts',
+      startLine: 11,
+      endLine: 11,
+      severity: 'WARNING',
+      category: 'bug',
+      title: 't',
+      rationale: 'r',
+      confidence: 0.9,
+    });
+    const after = SmartDiff.parse(
+      (await app.inject({ method: 'GET', url: `/pulls/${pr.id}/smart-diff` })).json(),
+    );
+    expect(after.groups[0]!.files[0]!.finding_lines).toEqual([11]);
+
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/pulls/00000000-0000-4000-8000-000000000000/smart-diff',
+    });
+    expect(missing.statusCode).toBe(404);
     await app.close();
   });
 });

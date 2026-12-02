@@ -4,6 +4,7 @@ import React, { useCallback } from "react";
 import { Icon, Avatar, Badge, Button, Tabs } from "@devdigest/ui";
 import { RunReviewDropdown } from "../RunReviewDropdown";
 import { s } from "./styles";
+import { PR_HEADER_H_VAR } from "./constants";
 import type { PrDetail } from "@/lib/types";
 
 interface PrDetailHeaderProps {
@@ -36,6 +37,20 @@ export function PrDetailHeader({
     onRunsStarted();
   }, [onRunsStarted]);
 
+  // Publish the sticky header's height so content below (Smart Diff group headers) can stick under it.
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty(PR_HEADER_H_VAR, `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty(PR_HEADER_H_VAR);
+    };
+  }, []);
+
   const statusColor =
     pr.status === "merged"
       ? "var(--ok)"
@@ -44,7 +59,7 @@ export function PrDetailHeader({
         : "var(--warn)";
 
   return (
-    <div style={s.root}>
+    <div ref={rootRef} style={s.root}>
       <div style={s.titleRow}>
         <div style={s.titleCol}>
           <h1 style={s.h1}>

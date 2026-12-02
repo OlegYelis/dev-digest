@@ -40,6 +40,13 @@
     "reply": "Reply",
     "viewOnGitHub": "View on GitHub",
     "postedToGitHub": "Posts to GitHub immediately",
-    "outdatedTitle": "{count} comment(s) on older revisions"
+    "outdatedTitle": "{count} comment(s) on older revisions",
+    "hasFindings": "Has findings",
+    "postError": "Couldn't post the comment to GitHub.",
+    "addCommentOnLine": "Add a comment on this line",
+    "markerBlocker": "blocker",
+    "markerWarning": "warning",
+    "markerSuggestion": "suggestion",
+    "outsideDiffTitle": "{count} finding(s) outside the diff"
   }
 }

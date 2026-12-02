@@ -13,6 +13,7 @@ import { ReviewService } from './service.js';
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
  *   GET    /pulls/:id/intent, POST /pulls/:id/intent/detect → PR intent (cached / re-detect)
+ *   GET    /pulls/:id/smart-diff                       → files grouped by role + finding lines
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
  */
@@ -59,6 +60,12 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
       return service.detectIntent(workspaceId, req.params.id, req.log);
     },
   );
+
+  // ---- Smart diff: files grouped by reviewer role (read-only) ---------------
+  app.get('/pulls/:id/smart-diff', { schema: { params: IdParams } }, async (req) => {
+    const { workspaceId } = await getContext(container, req);
+    return service.smartDiff(workspaceId, req.params.id);
+  });
 
   // ---- SSE: live run events (replay buffer first, then live; ends on done) -
   // No rate limit: SSE is one long-lived connection, not burst traffic.

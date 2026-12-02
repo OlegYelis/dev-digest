@@ -15,7 +15,17 @@ import type {
   ReviewRunResponse,
   RunEvent,
   RunSummary,
+  SmartDiffResponse,
 } from "@devdigest/shared";
+
+// ---- Smart diff: files grouped by reviewer role (depends on files, not findings) ----
+export function useSmartDiff(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.smartDiff(prId),
+    queryFn: () => api.get<SmartDiffResponse>(`/pulls/${prId}/smart-diff`),
+    enabled: !!prId,
+  });
+}
 
 // ---- Active (in-flight) runs — server-side source of truth ----
 export interface ActiveRun {

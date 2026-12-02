@@ -32,6 +32,7 @@ export const queryKeys = {
   prRuns: (prId: Id) => ["pr-runs", prId] as const,
   prIntent: (prId: Id) => ["pr-intent", prId] as const,
   reviews: (prId: Id) => ["reviews", prId] as const,
+  smartDiff: (prId: Id) => ["smart-diff", prId] as const,
   prComments: (prId: Id) => ["pr-comments", prId] as const,
   runTrace: (runId: Id) => ["run-trace", runId] as const,
 };
