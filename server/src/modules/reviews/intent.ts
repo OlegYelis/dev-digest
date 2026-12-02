@@ -49,7 +49,7 @@ export class IntentService {
     workspaceId: string,
     pull: PullRow,
     repoRow: RepoRow,
-    opts: { diff?: UnifiedDiff; logger?: IntentLogger; onInfo?: (msg: string) => void } = {},
+    opts: { diff?: UnifiedDiff; logger?: IntentLogger; onInfo?: (msg: string) => void; correlationId?: string } = {},
   ): Promise<PrIntentRecord> {
     const started = Date.now();
     const diff =
@@ -183,6 +183,7 @@ export class IntentService {
     opts.logger?.info(
       {
         prId: pull.id,
+        correlationId: opts.correlationId,
         call: 'intent_classifier',
         provider: choice.provider,
         model: choice.model,

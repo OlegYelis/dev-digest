@@ -330,6 +330,14 @@ d('PR intent (Testcontainers pg)', () => {
     expect(dump).not.toContain(BODY_MARK);
     expect(dump).not.toContain('sk_live_xxx');
     expect(dump).not.toMatch(/(^|\n)[+-] /);
+    // Both records of the pair carry the same correlation id, and the review record
+    // reports section sources without content and no detail hash (detail is off).
+    const rv = review[0]!;
+    expect(c.correlationId).toEqual(expect.any(String));
+    expect(rv.correlationId).toBe(c.correlationId);
+    expect(rv.components).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'system', source: 'agent_prompt', trust: 'trusted' })]));
+    expect(rv).not.toHaveProperty('systemSha256');
+    expect(JSON.stringify(rv)).not.toContain(BODY_MARK);
     await app.close();
   });
 });

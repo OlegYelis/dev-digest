@@ -1,6 +1,7 @@
 import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
-import { reviewPullRequest, countBlockers, scanForInjection, renderIntent } from '@devdigest/reviewer-core';
+import { reviewPullRequest, countBlockers, scanForInjection, renderIntent, describePromptSections } from '@devdigest/reviewer-core';
+import { createHash, randomUUID } from 'node:crypto';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
@@ -109,7 +110,9 @@ export class ReviewRunExecutor {
 
     // PR intent: cached when the head sha is unchanged, else detected. Best-effort —
     // any failure just means a review without the scope filter, never a failed run.
-    const intentText = await this.resolveIntent(workspaceId, pull, repo, diff, runLog, logger);
+    // One id per run batch: links the classifier record to every review record below.
+    const correlationId = randomUUID();
+    const intentText = await this.resolveIntent(workspaceId, pull, repo, diff, runLog, logger, correlationId);
 
     for (const { agent, runId } of jobs) {
       const agentStart = Date.now();
@@ -118,7 +121,7 @@ export class ReviewRunExecutor {
         `review: agent "${agent.name}" started (${agent.provider}/${agent.model})`,
       );
       try {
-        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog, intentText, logger);
+        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog, intentText, logger, correlationId);
         logger?.info(
           {
             runId,
@@ -149,6 +152,7 @@ export class ReviewRunExecutor {
     diff: UnifiedDiff,
     runLog: RunLogger,
     logger?: Logger,
+    correlationId?: string,
   ): Promise<string | undefined> {
     try {
       return await runLog.step('Detecting PR intent', async () => {
@@ -160,6 +164,7 @@ export class ReviewRunExecutor {
         const rec = await this.intentService.detect(workspaceId, pull, repo, {
           diff,
           ...(logger ? { logger } : {}),
+          ...(correlationId ? { correlationId } : {}),
           onInfo: (m) => runLog.info(m),
         });
         return renderIntent(rec);
@@ -181,6 +186,7 @@ export class ReviewRunExecutor {
     parentLog: RunLogger,
     intentText?: string,
     logger?: Logger,
+    correlationId?: string,
   ): Promise<RunOutcome> {
     const start = Date.now();
     // Narrow the fanned-out pre-work logger to THIS run; the shared diff/intent
@@ -258,19 +264,22 @@ export class ReviewRunExecutor {
       const keptFindings = outcome.review.findings;
 
       // Second record of the two-call pair (the classifier logged its own).
+      // Content-free: section names, sources, trust and sizes only. Detailed mode
+      // adds a hash of the trusted system prompt — never any section text.
       const a = outcome.assembly;
+      const detail = this.container.config.promptLogDetail;
       logger?.info(
         {
           runId,
+          correlationId,
           call: 'review',
           provider: agent.provider,
           model: agent.model,
-          components: (['system', 'skills', 'memory', 'specs', 'callers', 'repo_map', 'pr_description', 'intent', 'user'] as const)
-            .filter((k) => a[k])
-            .map((k) => ({ name: k, chars: a[k]!.length, tokens: Math.ceil(a[k]!.length / 4) })),
+          components: describePromptSections(a).map((c) => ({ ...c, tokens: Math.ceil(c.chars / 4) })),
           tokensIn,
           tokensOut,
           scopeFiltered: outcome.scopeFiltered.length,
+          ...(detail ? { systemSha256: createHash('sha256').update(a.system).digest('hex').slice(0, 16) } : {}),
         },
         'review: prompt components',
       );

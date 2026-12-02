@@ -14,9 +14,11 @@
 // Prompt assembly + prompt-injection hardening.
 export {
   assemblePrompt,
+  describePromptSections,
   wrapUntrusted,
   type PromptParts,
   type AssembledPrompt,
+  type PromptSectionInfo,
 } from './prompt.js';
 export {
   outlineDiff,

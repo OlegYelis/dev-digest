@@ -4,7 +4,7 @@
  * truncation, and ordering (before the diff).
  */
 import { describe, it, expect } from 'vitest';
-import { assemblePrompt } from '../src/prompt.js';
+import { assemblePrompt, describePromptSections } from '../src/prompt.js';
 
 function userOf(parts: Parameters<typeof assemblePrompt>[0]): string {
   const { messages } = assemblePrompt(parts);
@@ -106,5 +106,26 @@ describe('assemblePrompt — PR intent section', () => {
     const b = assemblePrompt({ system: 'S', diff: 'D', prDescription: 'P', intent: '  ' });
     expect(b.messages).toEqual(a.messages);
     expect(a.assembly.intent).toBeUndefined();
+  });
+});
+
+describe('describePromptSections — safe log description', () => {
+  it('reports name, source, trust and size, never any content', () => {
+    const SECRET = 'PRIVATE-SPEC-MARKER-91c2';
+    const { assembly } = assemblePrompt({
+      system: 'agent',
+      prDescription: `body ${SECRET}`,
+      specs: [`spec ${SECRET}`],
+      diff: `+ const x = "${SECRET}";`,
+      task: 'Review PR #1',
+    });
+    const sections = describePromptSections(assembly);
+    const byName = Object.fromEntries(sections.map((s) => [s.name, s]));
+
+    expect(byName.system).toMatchObject({ source: 'agent_prompt', trust: 'trusted' });
+    expect(byName.pr_description).toMatchObject({ source: 'pr_body', trust: 'untrusted' });
+    expect(byName.pr_description!.chars).toBe(assembly.pr_description!.length);
+    expect(byName.memory).toBeUndefined(); // absent sections are not listed
+    expect(JSON.stringify(sections)).not.toContain(SECRET);
   });
 });

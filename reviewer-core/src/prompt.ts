@@ -156,3 +156,34 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
 
   return { messages, assembly };
 }
+
+/**
+ * Safe, content-free description of an assembled prompt for logs: section
+ * name, where it came from, whether it is delimiter-wrapped untrusted data,
+ * and its size. Never returns text. `user` is the composed user message
+ * (task + PR sections + diff), so its size includes the diff.
+ */
+const SECTION_META: Record<string, { source: string; trust: 'trusted' | 'untrusted' }> = {
+  system: { source: 'agent_prompt', trust: 'trusted' },
+  skills: { source: 'skills', trust: 'untrusted' },
+  memory: { source: 'memory', trust: 'trusted' },
+  specs: { source: 'project_specs', trust: 'untrusted' },
+  callers: { source: 'repo_callers', trust: 'untrusted' },
+  repo_map: { source: 'repo_map', trust: 'untrusted' },
+  pr_description: { source: 'pr_body', trust: 'untrusted' },
+  intent: { source: 'pr_intent', trust: 'untrusted' },
+  user: { source: 'composed', trust: 'untrusted' },
+};
+
+export interface PromptSectionInfo {
+  name: string;
+  source: string;
+  trust: 'trusted' | 'untrusted';
+  chars: number;
+}
+
+export function describePromptSections(a: PromptAssembly): PromptSectionInfo[] {
+  return Object.entries(SECTION_META)
+    .filter(([name]) => a[name as keyof PromptAssembly])
+    .map(([name, meta]) => ({ name, ...meta, chars: String(a[name as keyof PromptAssembly]).length }));
+}
