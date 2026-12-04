@@ -14,10 +14,24 @@
 // Prompt assembly + prompt-injection hardening.
 export {
   assemblePrompt,
+  describePromptSections,
   wrapUntrusted,
   type PromptParts,
   type AssembledPrompt,
+  type PromptSectionInfo,
 } from './prompt.js';
+export {
+  outlineDiff,
+  buildIntentPrompt,
+  classifyIntent,
+  applyScopeFilter,
+  renderIntent,
+  INTENT_BODY_MAX_CHARS,
+  MAX_SOURCE_CHARS,
+  type IntentPromptInput,
+  type ClassifyIntentResult,
+  type ScopeFilterResult,
+} from './intent.js';
 export { scanForInjection, type InjectionRule } from './injection.js';
 
 // Citation grounding — the mandatory mechanical gate for diff findings.

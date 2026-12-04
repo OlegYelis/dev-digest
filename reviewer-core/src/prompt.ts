@@ -34,7 +34,7 @@ export function wrapUntrusted(label: string, content: string): string {
 }
 
 /** Cap the PR description so a huge author body can't blow the token budget. */
-const MAX_PR_DESCRIPTION_CHARS = 4000;
+export const MAX_PR_DESCRIPTION_CHARS = 4000;
 
 export interface PromptParts {
   /** Agent's system prompt (trusted). */
@@ -66,6 +66,12 @@ export interface PromptParts {
    * undefined → section omitted.
    */
   prDescription?: string;
+  /**
+   * Detected PR intent (rendered text: summary, scope lists, risk areas). The
+   * classifier output derives from untrusted PR text → delimiter-wrapped.
+   * Undefined → section omitted and the prompt is byte-identical to before.
+   */
+  intent?: string;
   /** The unified diff / user task (untrusted content). */
   diff: string;
   /** Optional task framing line, e.g. "Review PR #482 '…'". */
@@ -109,6 +115,14 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
   if (prDescription) {
     userSections.push(`## PR description\n${wrapUntrusted('pr-description', prDescription)}`);
   }
+  const intentBlock =
+    parts.intent && parts.intent.trim().length > 0 ? wrapUntrusted('intent', parts.intent) : undefined;
+  if (intentBlock) {
+    userSections.push(
+      `## PR intent\n${intentBlock}\n` +
+        'Set each finding\'s `scope` to `in_scope` or `out_of_scope` relative to this intent; scope never lowers severity.',
+    );
+  }
   if (memoryBlock) userSections.push(`## Relevant memory\n${memoryBlock}`);
   if (parts.repoMap && parts.repoMap.trim().length > 0) {
     userSections.push(`## Repo skeleton\n${wrapUntrusted('repo-map', parts.repoMap)}`);
@@ -136,8 +150,40 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
     callers: parts.callers ?? null,
     repo_map: parts.repoMap ?? null,
     pr_description: prDescription ?? null,
+    ...(intentBlock ? { intent: intentBlock } : {}),
     user,
   };
 
   return { messages, assembly };
+}
+
+/**
+ * Safe, content-free description of an assembled prompt for logs: section
+ * name, where it came from, whether it is delimiter-wrapped untrusted data,
+ * and its size. Never returns text. `user` is the composed user message
+ * (task + PR sections + diff), so its size includes the diff.
+ */
+const SECTION_META: Record<string, { source: string; trust: 'trusted' | 'untrusted' }> = {
+  system: { source: 'agent_prompt', trust: 'trusted' },
+  skills: { source: 'skills', trust: 'untrusted' },
+  memory: { source: 'memory', trust: 'trusted' },
+  specs: { source: 'project_specs', trust: 'untrusted' },
+  callers: { source: 'repo_callers', trust: 'untrusted' },
+  repo_map: { source: 'repo_map', trust: 'untrusted' },
+  pr_description: { source: 'pr_body', trust: 'untrusted' },
+  intent: { source: 'pr_intent', trust: 'untrusted' },
+  user: { source: 'composed', trust: 'untrusted' },
+};
+
+export interface PromptSectionInfo {
+  name: string;
+  source: string;
+  trust: 'trusted' | 'untrusted';
+  chars: number;
+}
+
+export function describePromptSections(a: PromptAssembly): PromptSectionInfo[] {
+  return Object.entries(SECTION_META)
+    .filter(([name]) => a[name as keyof PromptAssembly])
+    .map(([name, meta]) => ({ name, ...meta, chars: String(a[name as keyof PromptAssembly]).length }));
 }

@@ -43,3 +43,8 @@ export function isAllowedOrigin(origin: string | undefined, allowedOrigins: read
   if (origin === undefined) return true;
   return allowedOrigins.includes(origin.trim().toLowerCase().replace(/\/$/, ''));
 }
+
+/** True when the API binds to this machine only (detailed prompt logs are gated on it). */
+export function isLoopbackHost(host: string): boolean {
+  return ['127.0.0.1', 'localhost', '::1'].includes(host.trim().toLowerCase());
+}

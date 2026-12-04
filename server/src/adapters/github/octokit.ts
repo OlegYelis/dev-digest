@@ -360,7 +360,28 @@ export class OctokitGitHubClient implements GitHubClient {
       title: res.data.title,
       body: res.data.body,
       state: res.data.state,
+      is_pull_request: Boolean(res.data.pull_request),
     };
+  }
+
+  async getFileText(repo: RepoRef, path: string, ref: string, maxBytes: number): Promise<string> {
+    const res = await withRetry(() =>
+      withTimeout(
+        this.octokit.rest.repos.getContent({
+          owner: repo.owner,
+          repo: repo.name,
+          path,
+          ref,
+          mediaType: { format: 'raw' },
+        }),
+        TIMEOUT,
+      ),
+    );
+    // With the raw media type the body is the file text; a directory/other shape is not text.
+    const text = res.data as unknown;
+    if (typeof text !== 'string') throw new Error(`not a file: ${path}`);
+    if (Buffer.byteLength(text, 'utf8') > maxBytes) throw new Error(`file too large: ${path}`);
+    return text;
   }
 
   async currentLogin(): Promise<string> {

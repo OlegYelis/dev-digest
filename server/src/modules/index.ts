@@ -19,8 +19,9 @@ import conventions from './conventions/routes.js';
  * than via filesystem autoload so the same code path works under tsx, the
  * bundler, and vitest — native dynamic import() of .ts files is not portable.)
  *
- * This is the starter set. Each later milestone adds its own module here
- * (skills, intent/smart-diff, blast, brief/context/onboarding, eval/ci/hooks,
+ * This is the starter set (intent and smart-diff already live in `reviews`).
+ * Each later milestone adds its own module here
+ * (skills, blast, brief/context/onboarding, eval/ci/hooks,
  * memory, plugins, …) without touching any other module or the shared schema.
  */
 export const modules: Record<string, FastifyPluginAsync> = {

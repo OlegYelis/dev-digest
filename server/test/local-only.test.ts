@@ -2,11 +2,18 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config.js';
-import { hostnameOf, isAllowedHost, isAllowedOrigin } from '../src/platform/local-only.js';
+import { hostnameOf, isAllowedHost, isAllowedOrigin, isLoopbackHost } from '../src/platform/local-only.js';
 
 /** S2 (security hardening) — loopback bind + Host/Origin guard. */
 
 describe('local-only helpers', () => {
+  it('detailed prompt logs are gated on a loopback bind', () => {
+    expect(isLoopbackHost('127.0.0.1')).toBe(true);
+    expect(isLoopbackHost('0.0.0.0')).toBe(false);
+    expect(loadConfig({ PROMPT_LOG_DETAIL: 'true', API_HOST: '127.0.0.1' }).promptLogDetail).toBe(true);
+    expect(loadConfig({ PROMPT_LOG_DETAIL: 'true', API_HOST: '0.0.0.0' }).promptLogDetail).toBe(false);
+    expect(loadConfig({ API_HOST: '127.0.0.1' }).promptLogDetail).toBe(false);
+  });
   it.each([
     ['localhost:3001', 'localhost'],
     ['LOCALHOST', 'localhost'],

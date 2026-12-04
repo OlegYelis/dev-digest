@@ -16,6 +16,8 @@ If Claude keeps getting it wrong anyway, promote it to `e2e/AGENTS.md`.
 ## Recurring Errors & Fixes
 - 2026-11-28 — `./scripts/e2e.sh` prints exit=0 and "tearing down" even when the runner never started — on the dual-boot drive `e2e/node_modules` held only `@esbuild/win32-x64`, so `tsx run.ts` threw TransformError; check the log for `N/N flows passed`, and fix with `cd e2e && npm i --no-save @esbuild/linux-x64@$(node -p "require('./node_modules/esbuild/package.json').version")` (scripts/e2e.sh › runner step)
 
+- 2026-12-02 — `find text "<PR title>" click` right after `wait --url /pulls` fails intermittently (04/05 alternated) — the PR list re-renders after the offline GitHub sync falls back to persisted PRs, so the row isn't there yet or gets replaced; always `wait --text "<PR title>"` before clicking it, as 02 does (specs/04, specs/05)
+
 ## Session Notes
 
 ## Open Questions

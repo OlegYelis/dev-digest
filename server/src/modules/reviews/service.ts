@@ -1,5 +1,5 @@
 import type { Container } from '../../platform/container.js';
-import type { FindingActionKind, RunEventKind, RunTrace } from '@devdigest/shared';
+import type { FindingActionKind, RunEventKind, RunTrace, SmartDiffResponse } from '@devdigest/shared';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import type { AgentRow } from '../../db/rows.js';
 import { ReviewRepository } from './repository.js';
@@ -7,6 +7,8 @@ import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor, type Logger } from './run-executor.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
+import { IntentService } from './intent.js';
+import { buildSmartDiff, findingLinesByFile } from './smart-diff/build.js';
 
 // Re-export DTO types + converters for backward-compatible imports from
 // './service.js' (these previously lived here; logic now in ./helpers.ts).
@@ -29,11 +31,13 @@ export class ReviewService {
   private repo: ReviewRepository;
   private agents: Container['agentsRepo'];
   private executor: ReviewRunExecutor;
+  readonly intent: IntentService;
 
   constructor(private container: Container) {
     this.repo = new ReviewRepository(container.db);
     this.agents = container.agentsRepo;
-    this.executor = new ReviewRunExecutor(container, this.repo, this.agents);
+    this.intent = new IntentService(container, this.repo);
+    this.executor = new ReviewRunExecutor(container, this.repo, this.agents, this.intent);
   }
 
   // ===========================================================================
@@ -171,6 +175,31 @@ export class ReviewService {
     return rows.map(({ review, findings }) =>
       reviewToDto(review, findings, review.agentId ? names.get(review.agentId) : null),
     );
+  }
+
+  /** Reviewer-ordered file groups; reads persisted pr_files + reviews only (no GitHub/LLM call). */
+  async smartDiff(workspaceId: string, prId: string): Promise<SmartDiffResponse> {
+    const pull = await this.repo.getPull(workspaceId, prId);
+    if (!pull) throw new NotFoundError('Pull request not found');
+    const [files, rows] = await Promise.all([this.repo.getPrFiles(prId), this.repo.reviewsForPull(prId)]);
+    const lines = findingLinesByFile(
+      rows.map(({ review, findings }) => ({
+        id: review.id,
+        agentId: review.agentId,
+        kind: review.kind,
+        findings,
+      })),
+    );
+    return buildSmartDiff(files, lines);
+  }
+
+  /** Re-detect a PR's intent on demand (the Overview "Re-detect" button). */
+  async detectIntent(workspaceId: string, prId: string, logger?: Logger) {
+    const pull = await this.repo.getPull(workspaceId, prId);
+    if (!pull) throw new NotFoundError('Pull request not found');
+    const repo = await this.repo.getRepo(pull.repoId);
+    if (!repo) throw new NotFoundError('Repo not found');
+    return this.intent.detect(workspaceId, pull, repo, logger ? { logger } : {});
   }
 
   async getRunTrace(runId: string): Promise<RunTrace | undefined> {

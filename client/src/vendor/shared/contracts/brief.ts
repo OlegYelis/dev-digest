@@ -6,10 +6,18 @@ import { z } from 'zod';
  */
 
 // ---- Intent ----
+export const RiskAreaKind = z.enum(['security', 'dependency', 'performance', 'data', 'other']);
+export type RiskAreaKind = z.infer<typeof RiskAreaKind>;
+
+export const RiskArea = z.object({ label: z.string(), kind: RiskAreaKind });
+export type RiskArea = z.infer<typeof RiskArea>;
+
+// Also the LLM structured output of the intent classifier (schemaName 'Intent').
 export const Intent = z.object({
   intent: z.string(),
   in_scope: z.array(z.string()),
   out_of_scope: z.array(z.string()),
+  risk_areas: z.array(RiskArea),
 });
 export type Intent = z.infer<typeof Intent>;
 
@@ -78,7 +86,7 @@ export const PrHistory = z.object({
 export type PrHistory = z.infer<typeof PrHistory>;
 
 // ---- Smart Diff ----
-export const SmartDiffRole = z.enum(['core', 'wiring', 'boilerplate']);
+export const SmartDiffRole = z.enum(['core', 'tests', 'wiring', 'docs', 'boilerplate']);
 export type SmartDiffRole = z.infer<typeof SmartDiffRole>;
 
 export const SmartDiffFile = z.object({

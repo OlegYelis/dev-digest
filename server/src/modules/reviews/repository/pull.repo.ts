@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../../../db/client.js';
 import * as t from '../../../db/schema.js';
-import type { Intent } from '@devdigest/shared';
+import type { Intent, IntentConfidence, IntentSource } from '@devdigest/shared';
 import type { PullRow } from '../../../db/rows.js';
 
 // ---- PR lookup (workspace-scoped) -----------------------------------------
@@ -46,23 +46,37 @@ export async function markReviewed(db: Db, prId: string, sha: string): Promise<v
 
 // ---- intent ---------------------------------------------------------------
 
-export async function upsertIntent(db: Db, prId: string, intent: Intent): Promise<void> {
+export type IntentRow = typeof t.prIntent.$inferSelect;
+
+export type IntentUpsert = {
+  intent: Intent;
+  headSha: string;
+  confidence: IntentConfidence;
+  sources: IntentSource[];
+  provider: string | null;
+  model: string | null;
+};
+
+export async function upsertIntent(db: Db, prId: string, v: IntentUpsert): Promise<void> {
+  const cols = {
+    intent: v.intent.intent,
+    inScope: v.intent.in_scope,
+    outOfScope: v.intent.out_of_scope,
+    riskAreas: v.intent.risk_areas,
+    headSha: v.headSha,
+    confidence: v.confidence,
+    sources: v.sources,
+    provider: v.provider,
+    model: v.model,
+    detectedAt: new Date(),
+  };
   await db
     .insert(t.prIntent)
-    .values({
-      prId,
-      intent: intent.intent,
-      inScope: intent.in_scope,
-      outOfScope: intent.out_of_scope,
-    })
-    .onConflictDoUpdate({
-      target: t.prIntent.prId,
-      set: { intent: intent.intent, inScope: intent.in_scope, outOfScope: intent.out_of_scope },
-    });
+    .values({ prId, ...cols })
+    .onConflictDoUpdate({ target: t.prIntent.prId, set: cols });
 }
 
-export async function getIntent(db: Db, prId: string): Promise<Intent | undefined> {
+export async function getIntent(db: Db, prId: string): Promise<IntentRow | undefined> {
   const [row] = await db.select().from(t.prIntent).where(eq(t.prIntent.prId, prId));
-  if (!row) return undefined;
-  return { intent: row.intent, in_scope: row.inScope, out_of_scope: row.outOfScope };
+  return row;
 }

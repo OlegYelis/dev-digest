@@ -162,6 +162,8 @@ export interface GitHubClient {
   /** The open PR whose head is `branch`, if any (so re-publish reuses it). */
   findOpenPr(repo: RepoRef, branch: string): Promise<{ url: string } | null>;
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
+  /** Raw text of a file at `ref`. Throws on 404/403 or when larger than `maxBytes`. */
+  getFileText(repo: RepoRef, path: string, ref: string, maxBytes: number): Promise<string>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }

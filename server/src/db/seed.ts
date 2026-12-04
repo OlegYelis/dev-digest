@@ -242,6 +242,164 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     ]);
   }
 
+  // ---- PR #483 (smart-diff demo): files of all five roles with real patches,
+  // findings on rendered lines (all three severities + one dismissed). PR #482
+  // stays as-is (e2e depends on it).
+  const [existing483] = await db
+    .select()
+    .from(t.pullRequests)
+    .where(and(eq(t.pullRequests.repoId, repoId), eq(t.pullRequests.number, 483)));
+  if (!existing483) {
+    const [pr2] = await db
+      .insert(t.pullRequests)
+      .values({
+        workspaceId,
+        repoId,
+        number: 483,
+        title: 'Rate-limit public endpoints (smart diff demo)',
+        author: 'marisa.koch',
+        branch: 'feat/rate-limit-demo',
+        base: 'main',
+        headSha: 'b2c3d4e5f6a1',
+        additions: 28,
+        deletions: 1,
+        filesCount: 6,
+        status: 'needs_review',
+        body: 'Demo PR: one file per smart-diff role, with findings on rendered lines.',
+      })
+      .returning();
+    const addPatch = (lines: string[]) =>
+      `@@ -0,0 +1,${lines.length} @@\n${lines.map((l) => `+${l}`).join('\n')}`;
+    await db.insert(t.prFiles).values([
+      {
+        prId: pr2!.id,
+        path: 'src/middleware/ratelimit.ts',
+        additions: 8,
+        deletions: 0,
+        patch: addPatch([
+          "import { redis } from '../redis';",
+          '',
+          'export async function limit(key: string) {',
+          '  const hits = await redis.incr(key);',
+          '  if (hits === 1) await redis.expire(key, 60);',
+          '  const SECRET = "sk_live_demo_key";',
+          '  return hits <= 100;',
+          '}',
+        ]),
+      },
+      {
+        prId: pr2!.id,
+        path: 'src/middleware/ratelimit.test.ts',
+        additions: 5,
+        deletions: 0,
+        patch: addPatch([
+          "import { limit } from './ratelimit';",
+          '',
+          "it('allows the first request', async () => {",
+          "  expect(await limit('k')).toBe(true);",
+          '});',
+        ]),
+      },
+      {
+        prId: pr2!.id,
+        path: 'src/api/public/index.ts',
+        additions: 3,
+        deletions: 1,
+        patch:
+          "@@ -1,2 +1,4 @@\n import { app } from '../app';\n-app.use(publicRoutes);\n+import { limit } from '../../middleware/ratelimit';\n+app.use(limit);\n+app.use(publicRoutes);",
+      },
+      {
+        prId: pr2!.id,
+        path: 'src/config/app.config.ts',
+        additions: 2,
+        deletions: 0,
+        patch: addPatch(['export const RATE_LIMIT = 100;', 'export const RATE_WINDOW_S = 60;']),
+      },
+      {
+        prId: pr2!.id,
+        path: 'docs/rate-limits.md',
+        additions: 3,
+        deletions: 0,
+        patch: addPatch(['# Rate limits', '', 'Public endpoints allow 100 requests per minute.']),
+      },
+      {
+        prId: pr2!.id,
+        path: 'package-lock.json',
+        additions: 7,
+        deletions: 0,
+        patch: addPatch(['{', '  "name": "payments-api",', '  "lockfileVersion": 3,', '  "packages": {},', '  "dependencies": {', '    "ioredis": "5.4.1"', '  }']),
+      },
+    ]);
+    await db.insert(t.prCommits).values({
+      prId: pr2!.id,
+      sha: 'b2c3d4e5f6a1',
+      message: 'Add rate limiter to public routes',
+      author: 'marisa.koch',
+    });
+    const [review2] = await db
+      .insert(t.reviews)
+      .values({
+        workspaceId,
+        prId: pr2!.id,
+        kind: 'review',
+        verdict: 'request_changes',
+        summary: 'Limiter works, but a live key is hardcoded and the window is never reset on failure.',
+        score: 55,
+        model: 'seed',
+      })
+      .returning();
+    await db.insert(t.findings).values([
+      {
+        reviewId: review2!.id,
+        file: 'src/middleware/ratelimit.ts',
+        startLine: 6,
+        endLine: 6,
+        severity: 'CRITICAL',
+        category: 'security',
+        title: 'Hardcoded live key in the limiter',
+        rationale: 'A literal `sk_live_` key is committed on this line.',
+        suggestion: 'Read it from the environment and rotate it.',
+        confidence: 0.97,
+      },
+      {
+        reviewId: review2!.id,
+        file: 'src/middleware/ratelimit.ts',
+        startLine: 5,
+        endLine: 5,
+        severity: 'WARNING',
+        category: 'bug',
+        title: 'Expire is skipped when incr races',
+        rationale: 'If the process dies between `incr` and `expire` the key never expires.',
+        suggestion: 'Use a single Lua script or `SET NX EX`.',
+        confidence: 0.8,
+      },
+      {
+        reviewId: review2!.id,
+        file: 'src/middleware/ratelimit.test.ts',
+        startLine: 4,
+        endLine: 4,
+        severity: 'SUGGESTION',
+        category: 'test',
+        title: 'Only the happy path is tested',
+        rationale: 'No test covers the 101st request.',
+        suggestion: 'Add a case that exceeds the limit.',
+        confidence: 0.75,
+      },
+      {
+        reviewId: review2!.id,
+        file: 'src/api/public/index.ts',
+        startLine: 4,
+        endLine: 4,
+        severity: 'WARNING',
+        category: 'style',
+        title: 'Import after use (dismissed demo)',
+        rationale: 'Move the import to the top of the file.',
+        confidence: 0.6,
+        dismissedAt: new Date(),
+      },
+    ]);
+  }
+
   // ---- built-in agents (the three starter presets) ----
   // Prompt bodies live in ./seed-prompts.ts (mirrored in docs/agent-prompts/*.md).
   const seedAgents: Array<typeof t.agents.$inferInsert> = [

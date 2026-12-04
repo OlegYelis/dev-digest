@@ -3,9 +3,14 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
+import { Icon, SEV } from "@devdigest/ui";
+import type { FindingRecord } from "@devdigest/shared";
+import { MARKER_KEY } from "../constants";
+import { markerFor, type DiffFindingApi } from "../findings";
 import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from "../comments";
 import { type Line } from "../helpers";
-import { s, lineRowFor, lineSignFor } from "../styles";
+import { s, lineRowFor, lineSignFor, findingBarFor } from "../styles";
 import { CommentThreadView } from "../CommentThreadView";
 import { InlineComposer } from "../InlineComposer";
 
@@ -14,12 +19,18 @@ export function CodeLine({
   path,
   threads,
   commenting,
+  findings,
+  findingApi,
 }: {
   ln: Line;
   path: string;
   threads: CommentThread[];
   commenting?: DiffCommentApi;
+  findings?: FindingRecord[];
+  findingApi?: DiffFindingApi;
 }) {
+  const t = useTranslations("shell");
+  const [closed, setClosed] = React.useState<Set<string>>(() => new Set());
   const [hover, setHover] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
 
@@ -33,6 +44,9 @@ export function CodeLine({
 
   const sign = ln.kind === "add" ? "+" : ln.kind === "del" ? "−" : "";
   const target = commenting?.canComment ? commentTargetFor(ln) : null;
+  const marker = findings ? markerFor(findings) : null;
+  const showCards = findingApi?.showCards !== false;
+  const MarkerIcon = marker ? Icon[SEV[marker].icon] : null;
   const showAdd = hover && !!target && !composing;
 
   return (
@@ -41,13 +55,13 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={lineRowFor(ln.kind)}>
+      <div style={{ ...lineRowFor(ln.kind), ...(marker ? findingBarFor(SEV[marker].c) : null) }}>
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button
               type="button"
-              title="Add a comment on this line"
-              aria-label="Add a comment on this line"
+              title={t("diffViewer.addCommentOnLine")}
+              aria-label={t("diffViewer.addCommentOnLine")}
               onClick={() => setComposing(true)}
               style={cs.addBtn}
             >
@@ -62,6 +76,22 @@ export function CodeLine({
         <span className="mono" style={s.lineText}>
           {ln.text || " "}
         </span>
+        {marker && MarkerIcon && (showCards ? (
+          <button
+            type="button"
+            onClick={() => setClosed(new Set())}
+            style={{ ...cs.markerBtn, color: SEV[marker].c }}
+          >
+            <MarkerIcon size={12} />
+            {t(`diffViewer.${MARKER_KEY[marker]}`)}
+          </button>
+        ) : (
+          // Cards hidden: a click would do nothing visible, so plain text.
+          <span style={{ ...cs.markerBtn, color: SEV[marker].c, cursor: "default" }}>
+            <MarkerIcon size={12} />
+            {t(`diffViewer.${MARKER_KEY[marker]}`)}
+          </span>
+        ))}
       </div>
 
       {commenting &&
@@ -69,6 +99,18 @@ export function CodeLine({
         threads.map((th) => (
           <CommentThreadView key={th.rootId} thread={th} commenting={commenting} path={path} />
         ))}
+
+      {findingApi && showCards && findings && findings.length > 0 && (
+        <div style={cs.thread}>
+          {findings
+            .filter((f) => !closed.has(f.id))
+            .map((f) => (
+              <React.Fragment key={f.id}>
+                {findingApi.renderFinding(f, () => setClosed((c) => new Set(c).add(f.id)))}
+              </React.Fragment>
+            ))}
+        </div>
+      )}
 
       {commenting && composing && target && (
         <InlineComposer

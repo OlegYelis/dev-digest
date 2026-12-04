@@ -51,9 +51,9 @@ export const FEATURE_MODELS: FeatureModelDef[] = [
   {
     id: 'review_intent',
     label: 'PR Review · Intent',
-    description: 'Derives a PR’s intent and scope before review.',
-    defaultProvider: 'openai',
-    defaultModel: 'gpt-4.1',
+    description: 'Cheap classifier that derives a PR’s intent and scope before review (separate from the review model).',
+    defaultProvider: 'openrouter',
+    defaultModel: 'deepseek/deepseek-v4-flash',
   },
   {
     id: 'risk_brief',
@@ -202,6 +202,8 @@ export const IssueMeta = z.object({
   title: z.string(),
   body: z.string().nullish(),
   state: z.string(),
+  /** True when the "issue" is actually a pull request (GitHub issues API returns both). */
+  is_pull_request: z.boolean().nullish(),
 });
 export type IssueMeta = z.infer<typeof IssueMeta>;
 

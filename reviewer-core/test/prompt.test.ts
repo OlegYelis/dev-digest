@@ -4,7 +4,7 @@
  * truncation, and ordering (before the diff).
  */
 import { describe, it, expect } from 'vitest';
-import { assemblePrompt } from '../src/prompt.js';
+import { assemblePrompt, describePromptSections } from '../src/prompt.js';
 
 function userOf(parts: Parameters<typeof assemblePrompt>[0]): string {
   const { messages } = assemblePrompt(parts);
@@ -86,5 +86,46 @@ describe('assemblePrompt — ## Skills (system message)', () => {
     expect(empty.messages).toEqual(none.messages);
     expect(none.assembly.skills).toBeNull();
     expect(none.messages[0]!.content).not.toContain('## Skills');
+  });
+});
+
+describe('assemblePrompt — PR intent section', () => {
+  it('renders a wrapped section after the description and before memory', () => {
+    const { messages, assembly } = assemblePrompt({
+      system: 'S', diff: 'D', prDescription: 'DESC', memory: ['m'], intent: 'Intent: do X',
+    });
+    const u = messages[1]!.content;
+    expect(u).toContain('## PR intent\n<untrusted source="intent">\nIntent: do X\n</untrusted>');
+    expect(u).toContain('`scope`');
+    expect(u.indexOf('## PR description')).toBeLessThan(u.indexOf('## PR intent'));
+    expect(u.indexOf('## PR intent')).toBeLessThan(u.indexOf('## Relevant memory'));
+    expect(assembly.intent).toContain('Intent: do X');
+  });
+  it('is byte-identical without an intent', () => {
+    const a = assemblePrompt({ system: 'S', diff: 'D', prDescription: 'P' });
+    const b = assemblePrompt({ system: 'S', diff: 'D', prDescription: 'P', intent: '  ' });
+    expect(b.messages).toEqual(a.messages);
+    expect(a.assembly.intent).toBeUndefined();
+  });
+});
+
+describe('describePromptSections — safe log description', () => {
+  it('reports name, source, trust and size, never any content', () => {
+    const SECRET = 'PRIVATE-SPEC-MARKER-91c2';
+    const { assembly } = assemblePrompt({
+      system: 'agent',
+      prDescription: `body ${SECRET}`,
+      specs: [`spec ${SECRET}`],
+      diff: `+ const x = "${SECRET}";`,
+      task: 'Review PR #1',
+    });
+    const sections = describePromptSections(assembly);
+    const byName = Object.fromEntries(sections.map((s) => [s.name, s]));
+
+    expect(byName.system).toMatchObject({ source: 'agent_prompt', trust: 'trusted' });
+    expect(byName.pr_description).toMatchObject({ source: 'pr_body', trust: 'untrusted' });
+    expect(byName.pr_description!.chars).toBe(assembly.pr_description!.length);
+    expect(byName.memory).toBeUndefined(); // absent sections are not listed
+    expect(JSON.stringify(sections)).not.toContain(SECRET);
   });
 });

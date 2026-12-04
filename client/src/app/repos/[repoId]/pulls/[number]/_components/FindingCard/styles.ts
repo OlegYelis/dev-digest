@@ -54,6 +54,8 @@ export const s = {
     gap: 12,
     marginTop: 5,
   } satisfies CSSProperties,
+  lineRef: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  closeWrap: { flexShrink: 0, marginTop: -3 } satisfies CSSProperties,
   chevron: (expanded: boolean): CSSProperties => ({
     color: "var(--text-muted)",
     transform: expanded ? "rotate(180deg)" : "none",

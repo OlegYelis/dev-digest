@@ -11,6 +11,7 @@ import {
   SeverityBadge,
   CategoryTag,
   MonoLink,
+  IconBtn,
   ConfidenceNum,
   Button,
   Markdown,
@@ -28,6 +29,7 @@ export function FindingCard({
   focused,
   defaultExpanded,
   onAction,
+  onClose,
   pending,
   repoFullName,
   headSha,
@@ -36,6 +38,8 @@ export function FindingCard({
   focused?: boolean;
   defaultExpanded?: boolean;
   onAction?: (action: FindingActionKind, reply?: string) => void;
+  /** Inline-in-diff variant: adds an X (hide this card) next to the chevron. */
+  onClose?: () => void;
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
@@ -65,13 +69,24 @@ export function FindingCard({
             {dismissed && <span style={s.dismissedTag}>{t("finding.dismissed")}</span>}
           </div>
           <div style={s.metaRow}>
-            <MonoLink href={fileHref}>
-              {f.file}:{lineLabel(f)}
-            </MonoLink>
+            {onClose ? (
+              <span className="mono" style={s.lineRef}>
+                {t("finding.lineRef", { line: lineLabel(f) })}
+              </span>
+            ) : (
+              <MonoLink href={fileHref}>
+                {f.file}:{lineLabel(f)}
+              </MonoLink>
+            )}
             <ConfidenceNum value={f.confidence} />
           </div>
         </div>
         <Icon.ChevronDown size={16} style={s.chevron(expanded)} />
+        {onClose && (
+          <span onClick={(e) => e.stopPropagation()} style={s.closeWrap}>
+            <IconBtn icon="X" size={24} label={t("finding.close")} onClick={onClose} />
+          </span>
+        )}
       </div>
 
       {expanded && (
