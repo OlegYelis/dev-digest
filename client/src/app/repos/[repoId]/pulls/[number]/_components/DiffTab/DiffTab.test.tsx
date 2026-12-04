@@ -138,7 +138,7 @@ describe("DiffTab smart diff", () => {
     fireEvent.click(screen.getByText("blocker")); // label reopens
     expect(screen.getByText("Hardcoded secret")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide findings (3)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide comments & findings (3)" }));
     expect(screen.queryByText("Hardcoded secret")).not.toBeInTheDocument();
     expect(screen.queryByText("Outside one")).not.toBeInTheDocument();
     expect(screen.getByText("blocker")).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe("DiffTab smart diff", () => {
     expect(screen.queryByText("Hardcoded secret")).not.toBeInTheDocument();
     expect(screen.queryByText("blocker")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Has findings")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /findings \(/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /comments & findings/ })).not.toBeInTheDocument();
     cleanup();
 
     renderTab({ hasReviews: false });
@@ -199,21 +199,20 @@ describe("DiffTab smart diff", () => {
     // the dot sits right after the file name, before the +/- stats
     expect(screen.getByLabelText("Has findings").previousElementSibling).toHaveTextContent("src/a.ts");
 
-    // separate toggles: comments hide only GitHub threads, findings only finding cards
+    // one toggle hides both GitHub threads and finding cards
     expect(screen.getByText("gh 1")).toBeInTheDocument();
     expect(screen.getByText("Hardcoded secret")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Hide comments (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide comments & findings (3)" }));
     expect(screen.queryByText("gh 1")).not.toBeInTheDocument();
-    expect(screen.getByText("Hardcoded secret")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Hide findings (1)" }));
     expect(screen.queryByText("Hardcoded secret")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show comments (2)" }));
+    expect(screen.getByLabelText("Has findings")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show comments & findings (3)" }));
     expect(screen.getByText("gh 1")).toBeInTheDocument();
+    expect(screen.getByText("Hardcoded secret")).toBeInTheDocument();
 
-    // original order: only the comments toggle
+    // original order: findings aren't overlaid, so the label names comments only
     fireEvent.click(screen.getByRole("button", { name: "Original order" }));
     expect(screen.getByRole("button", { name: "Hide comments (2)" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /findings \(/ })).not.toBeInTheDocument();
   });
 
   it("a collapsed-by-default group opens when it has findings", () => {

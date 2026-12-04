@@ -4,9 +4,8 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Icon } from "@devdigest/ui";
+import { Icon, SEV } from "@devdigest/ui";
 import type { Severity, SmartDiffRole } from "@devdigest/shared";
-import { SEVERITY_DOT_COLOR } from "@/lib/severity";
 import { COLLAPSED_BY_DEFAULT, ROLE_COLOR, ROLE_LABEL_KEY, ROLE_SUBTITLE_KEY } from "../../constants";
 import { s } from "./styles";
 
@@ -53,8 +52,8 @@ export function FileGroup({
           <span style={s.subtitle}>{t(`smartDiff.${ROLE_SUBTITLE_KEY[role]}`)}</span>
           <span style={s.right}>
             {hasFlagged && (
-              <span style={s.flagged(SEVERITY_DOT_COLOR[severity])} aria-label={t("smartDiff.flaggedFiles", { count: flaggedCount })}>
-                <span style={s.dot(SEVERITY_DOT_COLOR[severity])} />
+              <span style={s.flagged(SEV[severity].c)} aria-label={t("smartDiff.flaggedFiles", { count: flaggedCount })}>
+                <span style={s.dot(SEV[severity].c)} />
                 {flaggedCount}
               </span>
             )}

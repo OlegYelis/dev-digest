@@ -77,8 +77,8 @@
     "reviewNotRun": "Review not run yet",
     "showComments": "Show comments ({count})",
     "hideComments": "Hide comments ({count})",
-    "showFindings": "Show findings ({count})",
-    "hideFindings": "Hide findings ({count})",
+    "showNotes": "Show comments & findings ({count})",
+    "hideNotes": "Hide comments & findings ({count})",
     "collapseFiles": "Collapse all files",
     "expandFiles": "Expand all files"
   },

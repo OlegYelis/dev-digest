@@ -59,26 +59,26 @@ export function DiffTab({
   const action = useFindingAction();
   // GitHub order by default; findings are overlaid only in smart order.
   const [order, setOrder] = React.useState<DiffOrder>("original");
-  // Cards visible by default (P1); hiding keeps bars, labels, dots and counts.
-  const [showFindings, setShowFindings] = React.useState(true);
-  // GitHub comments have their own toggle, in both orders.
-  const [showComments, setShowComments] = React.useState(true);
+  // One toggle for GitHub comments and finding cards (visible by default, P1);
+  // hiding keeps bars, labels, dots and counts.
+  const [showNotes, setShowNotes] = React.useState(true);
   const smartOrder = order === "smart";
 
   const flagged = React.useMemo(() => flaggedPaths(findings), [findings]);
   const commentCount = comments?.length ?? 0;
   // Dismissed findings still render (muted), so they must stay reachable via the toggle.
-  const hasFindingsToggle = smartOrder && findings.length > 0;
+  const findingCount = smartOrder ? findings.length : 0;
+  const noteCount = commentCount + findingCount;
 
   const commenting: DiffCommentApi = {
     comments: comments ?? [],
     canComment: !!canComment && !!prId,
-    showComments,
+    showComments: showNotes,
     posting: create.isPending,
     onSubmit: async (input) => {
       try {
         const res = await create.mutateAsync(input);
-        setShowComments(true); // a just-posted comment shouldn't stay hidden
+        setShowNotes(true); // a just-posted comment shouldn't stay hidden
         return res;
       } catch (err) {
         notify.error(
@@ -91,7 +91,7 @@ export function DiffTab({
 
   const findingApi: DiffFindingApi = {
     findings,
-    showCards: showFindings,
+    showCards: showNotes,
     renderFinding: (f, onClose) => (
       <FindingCard
         f={f}
@@ -117,33 +117,19 @@ export function DiffTab({
         icon="Code"
         right={
           <span style={s.toggles}>
-            {commentCount > 0 && (
+            {noteCount > 0 && (
               <Button
                 kind="ghost"
                 size="sm"
-                icon={showComments ? "EyeOff" : "Eye"}
-                onClick={() => setShowComments((v) => !v)}
+                icon={showNotes ? "EyeOff" : "Eye"}
+                onClick={() => setShowNotes((v) => !v)}
               >
+                {/* Original order overlays no findings, so the label names comments only. */}
                 {t(
-                  showComments
-                    ? "smartDiff.hideComments"
-                    : "smartDiff.showComments",
-                  { count: commentCount },
-                )}
-              </Button>
-            )}
-            {hasFindingsToggle && (
-              <Button
-                kind="ghost"
-                size="sm"
-                icon={showFindings ? "EyeOff" : "Eye"}
-                onClick={() => setShowFindings((v) => !v)}
-              >
-                {t(
-                  showFindings
-                    ? "smartDiff.hideFindings"
-                    : "smartDiff.showFindings",
-                  { count: findings.length },
+                  findingCount > 0
+                    ? showNotes ? "smartDiff.hideNotes" : "smartDiff.showNotes"
+                    : showNotes ? "smartDiff.hideComments" : "smartDiff.showComments",
+                  { count: noteCount },
                 )}
               </Button>
             )}

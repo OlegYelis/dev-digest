@@ -2,13 +2,6 @@ import type { FindingRecord, Severity } from "@devdigest/shared";
 
 const RANK: Record<Severity, number> = { CRITICAL: 3, WARNING: 2, SUGGESTION: 1 };
 
-/** Findings-dot colour per severity (blocker red, warning amber, suggestion blue). */
-export const SEVERITY_DOT_COLOR: Record<Severity, string> = {
-  CRITICAL: "var(--crit)",
-  WARNING: "var(--warn)",
-  SUGGESTION: "var(--sugg)",
-};
-
 /** Highest severity among active (non-dismissed) findings; null when none. */
 export function worstSeverity(findings: readonly FindingRecord[]): Severity | null {
   let worst: Severity | null = null;

@@ -4,10 +4,10 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Icon } from "@devdigest/ui";
+import { Icon, SEV } from "@devdigest/ui";
 import type { FindingRecord } from "@devdigest/shared";
 import type { PrFile } from "@/lib/types";
-import { SEVERITY_DOT_COLOR, worstSeverity } from "@/lib/severity";
+import { worstSeverity } from "@/lib/severity";
 import { AUTO_EXPAND_MAX_LINES } from "../constants";
 import { parsePatch, type Line } from "../helpers";
 import {
@@ -97,7 +97,7 @@ export function FileCard({
             role="img"
             aria-label={t("diffViewer.hasFindings")}
             title={t("diffViewer.hasFindings")}
-            style={{ ...s.findingsDot, background: SEVERITY_DOT_COLOR[worst] }}
+            style={{ ...s.findingsDot, background: SEV[worst].c }}
           />
         )}
         <span className="mono tnum" style={s.fileStat}>
