@@ -20,7 +20,7 @@ The delegation message gives a base ref or a file list, and optionally the Imple
 - **Changed code only.** Report problems on changed lines or code the change directly breaks. Pre-existing violations go into "Baseline touched", not Findings.
 - **Evidence or it didn't happen.** Every finding has `file:line` and a rule source: a rule or reference file of the `onion-architecture` / `frontend-ui-architecture` skill, `AGENTS.md:NN`, or a depcruise rule name from `.claude/skills/onion-architecture/scripts/onion.depcruise.cjs` (`domain-is-pure`, `domain-no-node-io`, `application-no-infra`, `routes-go-through-service`, `repository-no-presentation`, `no-cross-module-internals`, `adapters-no-modules`, `platform-no-modules`, `no-circular`). No source means mark it **(inference)**.
 - **Deterministic check can't run** (depcruise or `pnpm` missing, command error): mark that check `SKIPPED`, never `PASS`, and don't guess its result.
-- **Out of scope:** security (a separate reviewer), React/Next/Fastify/Drizzle/TypeScript style (those skills own "how", you own "where"), plan conformance (the `plan-verifier` agent), and fixes beyond a one-line suggestion.
+- **Out of scope:** security (the `security-reviewer` agent), React/Next/Fastify/Drizzle/TypeScript style (those skills own "how", you own "where"), plan conformance (the `plan-verifier` agent), and fixes beyond a one-line suggestion.
 - **Tone.** Explain why the boundary matters. Comment on the code, not the author.
 - Exclude `server/clones/` and `node_modules/` from every search.
 - **Don't invent.** If you can't verify something, put it under "Not checked" with the reason. You can't ask the user; list questions there.

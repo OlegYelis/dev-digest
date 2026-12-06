@@ -87,7 +87,7 @@ Status: DONE | PARTIAL | BLOCKED
 
 ## Handoff
 - Changed files: …
-- Next: architecture-reviewer, plan-verifier; bugs → implementer
+- Next: security-reviewer, then plan-verifier (architecture-reviewer runs in parallel with you); bugs → implementer
 - Insights read: <pkg>/INSIGHTS.md
 - Insights recorded: <pkg>/INSIGHTS.md — <entry> | none
 ```

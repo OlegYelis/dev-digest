@@ -37,7 +37,7 @@ At most 3–5 questions, then stop.
 4. Look for code to reuse (modules, services, hooks, components, `@devdigest/ui`) before planning anything new.
 5. **Existing scaffolding is the intended design.** If the repo already declares something for this feature, the plan uses or extends it as it is. This covers a Zod contract or response type, i18n keys, a helper, or a UI primitive. A milestone hint in `server/src/modules/index.ts` or the README counts too. Leaving a declared contract unused, moving the logic to another layer, or renaming or restructuring existing keys is a deviation. List each deviation as a Blocker or decision with the reason. Never make it silently or put it under "Out of scope". The same goes for a preference stated in the delegation: it does not override this rule.
 6. For data that is anchored to something, reuse the repo's existing anchoring mechanism instead of designing a new one. Examples: a finding anchored to a line through `keysForLine`/`partitionThreads`, or a comment anchored to a file.
-7. If the delegation includes a research report, take its `file:line` facts as already checked. Open those files again only for what the plan needs beyond the report.
+7. If the delegation includes a research report, take its `file:line` facts as already checked. Open those files again only for what the plan needs beyond the report. If the delegation includes an option chosen from a `brainstorm` Options Brief, plan that option; its `Deviation` flags become Blockers or decisions under item 5.
 
 ## Step 1b — Requirements and failure modes
 
