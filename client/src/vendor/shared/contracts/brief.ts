@@ -33,6 +33,10 @@ export const BlastCaller = z.object({
   name: z.string(),
   file: z.string(),
   line: z.number().int(),
+  /** Endpoints declared in this caller's file (non-degraded index only; graph edges). */
+  endpoints: z.array(z.string()).optional(),
+  /** Crons declared in this caller's file (non-degraded index only; graph edges). */
+  crons: z.array(z.string()).optional(),
 });
 export type BlastCaller = z.infer<typeof BlastCaller>;
 
@@ -44,10 +48,33 @@ export const DownstreamImpact = z.object({
 });
 export type DownstreamImpact = z.infer<typeof DownstreamImpact>;
 
+export const BlastDegradedReason = z.enum([
+  'flag_off',
+  'index_failed',
+  'index_partial',
+  'repo_too_large',
+  'no_data',
+]);
+export type BlastDegradedReason = z.infer<typeof BlastDegradedReason>;
+
+export const BlastStats = z.object({
+  symbols: z.number().int().nonnegative(),
+  callers: z.number().int().nonnegative(),
+  endpoints: z.number().int().nonnegative(),
+  crons: z.number().int().nonnegative(),
+});
+export type BlastStats = z.infer<typeof BlastStats>;
+
 export const BlastRadius = z.object({
   changed_symbols: z.array(ChangedSymbol),
   downstream: z.array(DownstreamImpact),
   summary: z.string(),
+  stats: BlastStats,
+  /** Set when repo-intel answered from a partial/fallback index. */
+  degraded: z.boolean().optional(),
+  reason: BlastDegradedReason.optional(),
+  /** Commit the repo index was built from; caller lines refer to it (links use it over head_sha). */
+  index_sha: z.string().regex(/^[0-9a-f]{7,64}$/).optional(),
 });
 export type BlastRadius = z.infer<typeof BlastRadius>;
 

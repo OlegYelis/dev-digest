@@ -140,6 +140,8 @@ export interface CommitFilesPayload {
   files: CommitFile[];
 }
 
+export interface PathPull { number: number; title: string; mergedAt: string | null; author: string }
+
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
   getPullRequest(repo: RepoRef, n: number): Promise<PrDetail>;
@@ -164,6 +166,8 @@ export interface GitHubClient {
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
   /** Raw text of a file at `ref`. Throws on 404/403 or when larger than `maxBytes`. */
   getFileText(repo: RepoRef, path: string, ref: string, maxBytes: number): Promise<string>;
+  /** Per path: PRs associated with the latest `commitsPerPath` commits touching it on `ref`. Paths absent → no key / []. */
+  pullsTouchingPaths(repo: RepoRef, ref: string, paths: string[], commitsPerPath: number): Promise<Record<string, PathPull[]>>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }

@@ -1,0 +1,45 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  header: { display: "flex", alignItems: "center", gap: 8, marginBottom: 12 } as CSSProperties,
+  headerLabel: { flex: 1, minWidth: 0 } as CSSProperties,
+  statsRow: { display: "flex", alignItems: "center", marginBottom: 10 } as CSSProperties,
+  stats: { display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" } as CSSProperties,
+  stat: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 5,
+    color: "var(--text-secondary)",
+    fontSize: 12.5,
+  } as CSSProperties,
+  statNum: { color: "var(--text-primary)", fontWeight: 650 } as CSSProperties,
+  toggle: {
+    marginLeft: "auto",
+    display: "flex",
+    gap: 2,
+    background: "var(--bg-surface)",
+    border: "1px solid var(--border)",
+    borderRadius: 7,
+    padding: 2,
+  } as CSSProperties,
+  toggleBtn: {
+    padding: "3px 10px",
+    fontSize: 11.5,
+    fontWeight: 600,
+    borderRadius: 5,
+    border: "none",
+    textTransform: "capitalize",
+    cursor: "pointer",
+  } as CSSProperties,
+  degraded: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    margin: "0 0 12px",
+    fontSize: 12,
+    color: "var(--text-muted)",
+  } as CSSProperties,
+  degradedText: { flex: 1, margin: 0 } as CSSProperties,
+  divider: { borderTop: "1px solid var(--border)", marginTop: 14, paddingTop: 14 } as CSSProperties,
+  muted: { margin: 0, fontSize: 13, color: "var(--text-muted)" } as CSSProperties,
+} as const;

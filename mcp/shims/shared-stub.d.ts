@@ -7,3 +7,4 @@ export type PullLookup = Any;
 export type Repo = Any;
 export type ReviewRecord = Any;
 export type RunSummary = Any;
+export type BlastRadius = Any;

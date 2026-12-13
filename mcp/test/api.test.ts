@@ -39,6 +39,11 @@ describe('api', () => {
     const { api } = mk(() => new Response('<html>', { status: 200 }));
     expect((await kind(api.agents())).kind).toBe('bad_response');
   });
+  it('blastRadius encodes the PR id', async () => {
+    const { api, calls } = mk(() => json({}));
+    await api.blastRadius('p/1');
+    expect(calls[0]!.path).toBe('/pulls/p%2F1/blast');
+  });
   it('lookup encodes repo and POST sends agentId', async () => {
     const { api, calls } = mk(() => json({ runs: [] }));
     await api.lookup('o/n', 3);

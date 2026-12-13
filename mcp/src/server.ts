@@ -20,6 +20,6 @@ export function createServer(deps: Deps, wait?: WaitOptions): McpServer {
   registerRunAgent(server, deps, wait);
   registerGetFindings(server, deps);
   registerGetConventions(server, deps);
-  registerGetBlastRadius(server);
+  registerGetBlastRadius(server, deps);
   return server;
 }

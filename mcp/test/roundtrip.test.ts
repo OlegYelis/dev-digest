@@ -7,6 +7,8 @@ import { A1, fakeFetch, finding, json, review, RUN } from './helpers.js';
 const agentRow = { id: A1, name: 'General', description: 'd', provider: 'x', model: 'm', system_prompt: 'SECRET PROMPT', enabled: true };
 const err = (status: number, code: string) => json({ error: { code, message: code } }, status);
 
+const BLAST = { changed_symbols: [], downstream: [], stats: { symbols: 0, callers: 0, endpoints: 0, crons: 0 }, summary: '0 changed symbols' };
+
 interface World { runStatus: string; runError?: string; reviews: unknown[]; scan: unknown }
 const world = (o: Partial<World> = {}): World => ({
   runStatus: 'done', reviews: [review()],
@@ -33,6 +35,7 @@ async function connect(w: World, wait = fakeClock()) {
     if (p === '/pulls/p1/review' && init.method === 'POST') return json({ pr_id: 'p1', runs: [{ run_id: RUN, agent_id: A1, agent_name: 'General' }], reviews: [] });
     if (p === '/pulls/p1/runs') return json([{ run_id: RUN, status: w.runStatus, error: w.runError ?? null }]);
     if (p === '/pulls/p1/reviews') return json(w.reviews);
+    if (p === '/pulls/p1/blast') return json(BLAST);
     if (p === '/repos/repo1/conventions') return json(w.scan);
     return err(404, 'nope');
   });
@@ -156,12 +159,19 @@ describe('tools', () => {
     const { call } = await start();
     expect((await call('get_conventions', { repo: 'no/pe' })).text).toMatch(/not imported/);
   });
-  it('get_blast_radius is an error and never calls the API', async () => {
+  it('get_blast_radius returns the API body plus repo/pr/note; only lookup + blast are called', async () => {
     const { call, calls } = await start();
     const r = await call('get_blast_radius', base);
+    expect(r.isError).toBeFalsy();
+    expect(JSON.parse(r.text)).toEqual({ repo: 'acme/app', pr: 7, ...BLAST, note: expect.any(String) });
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /pulls/lookup?repo=acme%2Fapp&number=7', 'GET /pulls/p1/blast']);
+  });
+  it('get_blast_radius unknown PR: not-synced hint, blast not called', async () => {
+    const { call, calls } = await start();
+    const r = await call('get_blast_radius', { repo: 'acme/app', pr: 9 });
     expect(r.isError).toBe(true);
-    expect(r.text).toContain('not implemented yet');
-    expect(calls).toHaveLength(0);
+    expect(r.text).toMatch(/^PR #9 is not synced/);
+    expect(calls.some((c) => c.path.endsWith('/blast'))).toBe(false);
   });
   it('invalid args rejected before any API call', async () => {
     const { call, calls } = await start();

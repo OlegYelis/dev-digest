@@ -76,14 +76,27 @@ describe('AI contracts parse fixtures', () => {
         downstream: [
           {
             symbol: 'rateLimit',
-            callers: [{ name: 'publicRouter', file: 'b.ts', line: 23 }],
+            callers: [{ name: 'publicRouter', file: 'b.ts', line: 23, endpoints: ['GET /x'], crons: ['c'] }],
             endpoints_affected: ['GET /x'],
             crons_affected: ['c'],
           },
         ],
         summary: 's',
+        stats: { symbols: 1, callers: 1, endpoints: 1, crons: 1 },
+        index_sha: 'dec1b5e',
       }),
     ).not.toThrow();
+    const degradedBlast = {
+      changed_symbols: [],
+      downstream: [],
+      summary: 's',
+      stats: { symbols: 0, callers: 0, endpoints: 0, crons: 0 },
+      degraded: true,
+      reason: 'no_data',
+    };
+    expect(() => BlastRadius.parse(degradedBlast)).not.toThrow();
+    expect(() => BlastRadius.parse({ ...degradedBlast, reason: 'bogus' })).toThrow();
+    expect(() => BlastRadius.parse({ ...degradedBlast, index_sha: '../x?y#z' })).toThrow(); // hex only
     expect(() =>
       Risks.parse({
         risks: [{ kind: 'security', title: 't', explanation: 'e', severity: 'high', file_refs: [] }],

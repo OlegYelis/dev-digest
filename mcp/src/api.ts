@@ -1,5 +1,6 @@
 import type {
   Agent,
+  BlastRadius,
   ConventionScan,
   PullLookup,
   Repo,
@@ -44,6 +45,7 @@ export interface Api {
   runs(prId: string, signal?: AbortSignal): Promise<RunSummary[]>;
   reviews(prId: string, signal?: AbortSignal): Promise<ReviewRecord[]>;
   conventions(repoId: string, signal?: AbortSignal): Promise<ConventionScan>;
+  blastRadius(prId: string, signal?: AbortSignal): Promise<BlastRadius>;
 }
 
 export interface ApiOptions {
@@ -113,5 +115,6 @@ export function createApi({ baseUrl, fetch: fetchImpl = fetch, timeoutMs = 15_00
     runs: (prId, s) => request('GET', `/pulls/${seg(prId)}/runs`, s),
     reviews: (prId, s) => request('GET', `/pulls/${seg(prId)}/reviews`, s),
     conventions: (repoId, s) => request('GET', `/repos/${seg(repoId)}/conventions`, s),
+    blastRadius: (prId, s) => request('GET', `/pulls/${seg(prId)}/blast`, s),
   };
 }

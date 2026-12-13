@@ -18,6 +18,7 @@ import type {
   PrDetail,
   SpecFile,
   IndexStatus,
+  PrHistory,
 } from "../types";
 
 // ---- Settings (F1: GET/PUT /settings, POST /settings/test-connection) ----
@@ -125,6 +126,17 @@ export function usePullDetail(prId: string | number | null | undefined) {
     queryKey: queryKeys.pull(prId),
     queryFn: () => api.get<PrDetail>(`/pulls/${prId}`),
     enabled: prId != null,
+  });
+}
+
+/** Prior merged PRs that touched the same files (GET /pulls/:id/history). No retry: GitHub errors are shown inline. */
+export function usePrHistory(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.prHistory(prId),
+    queryFn: () => api.get<PrHistory>(`/pulls/${prId}/history`),
+    enabled: !!prId,
+    retry: false,
+    staleTime: 5 * 60_000,
   });
 }
 
