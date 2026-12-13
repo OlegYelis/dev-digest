@@ -23,5 +23,5 @@ export const s = {
   } as CSSProperties,
   legendItem: { display: "inline-flex", alignItems: "center", gap: 6 } as CSSProperties,
   swatch: { width: 10, height: 10, borderRadius: 3, borderWidth: 1.5, borderStyle: "solid" } as CSSProperties,
-  empty: { margin: 0, fontSize: 13, color: "var(--text-muted)" } as CSSProperties,
+  empty: { margin: 0, padding: "40px 24px", textAlign: "center", fontSize: 13, color: "var(--text-muted)" } as CSSProperties,
 } as const;
