@@ -1,5 +1,6 @@
 import type { FastifyRequest } from 'fastify';
 import type { Container } from '../../platform/container.js';
+import { NotFoundError } from '../../platform/errors.js';
 
 export interface RequestContext {
   workspaceId: string;
@@ -19,5 +20,7 @@ export async function getContext(
     container.auth.currentUser(req),
     container.auth.currentWorkspace(req),
   ]);
+  // Fail closed: a request without a resolved workspace must never reach a tenant-scoped query.
+  if (!workspace?.id) throw new NotFoundError('Workspace not found');
   return { workspaceId: workspace.id, userId: user.id };
 }
