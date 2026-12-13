@@ -1,13 +1,20 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import type { PrMeta, PrDetail, GitHubClient, PrReviewComment } from '@devdigest/shared';
+import { z } from 'zod';
+import type { PrMeta, PrDetail, GitHubClient, PrReviewComment, PullLookup } from '@devdigest/shared';
 import { PrCommentInput } from '@devdigest/shared';
 import * as t from '../../db/schema.js';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import { deriveReviewStatus } from './status.js';
+import { PullsService } from './service.js';
+
+const LookupQuery = z.object({
+  repo: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/).max(200),
+  number: z.coerce.number().int().positive(),
+});
 
 /**
  * F1 — pulls module. PR import via Octokit (list + per-PR detail).
@@ -22,6 +29,7 @@ import { deriveReviewStatus } from './status.js';
 export default async function pullsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
   const { container } = app;
+  const service = new PullsService(container);
 
   app.get('/repos/:id/pulls', { schema: { params: IdParams } }, async (req): Promise<PrMeta[]> => {
     const { workspaceId } = await getContext(container, req);
@@ -192,6 +200,12 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
         findings_by_severity: sevByPr.get(r.id) ?? null,
       };
     });
+  });
+
+  // Read-only; registered before /pulls/:id (find-my-way also prefers static segments).
+  app.get('/pulls/lookup', { schema: { querystring: LookupQuery } }, async (req): Promise<PullLookup> => {
+    const { workspaceId } = await getContext(container, req);
+    return service.lookup(workspaceId, req.query.repo, req.query.number);
   });
 
   app.get('/pulls/:id', { schema: { params: IdParams } }, async (req): Promise<PrDetail> => {

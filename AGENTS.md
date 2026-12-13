@@ -10,6 +10,7 @@ Roadmap) add features back one at a time.
 | `server/` | `@devdigest/api` | Fastify API, all side effects (DB, git, GitHub, LLM) | 3001 | pnpm |
 | `client/` | `@devdigest/web` | Next.js studio UI | 3000 | pnpm |
 | `reviewer-core/` | `@devdigest/reviewer-core` | pure review engine (no I/O) | — | npm |
+| `mcp/` | `@devdigest/mcp` | MCP server (stdio) — thin client over the local API | — | npm |
 | `e2e/` | `@devdigest/e2e` | deterministic browser e2e | — | npm |
 
 Before working inside a package, read its `AGENTS.md` (in case it was not auto-loaded).
