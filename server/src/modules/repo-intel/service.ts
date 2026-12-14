@@ -53,6 +53,7 @@ import {
   SUPPORTED_EXT,
 } from './constants.js';
 import { runFullIndex, type IndexPayload } from './pipeline/full.js';
+import { sortByReadingScore } from './pipeline/rank.js';
 import { runIncremental } from './pipeline/incremental.js';
 
 /**
@@ -632,9 +633,9 @@ export class RepoIntelService implements RepoIntel {
   }
 
   /**
-   * Top-N file paths by rank DESC, dropping tests/configs/migrations and any
-   * caller-supplied `exclude` substrings. Over-fetches by 10× before filtering
-   * so the post-filter still yields N where possible.
+   * Top-N file paths by `rank × (1 + hotness)` DESC (ties path ASC), dropping tests/configs/migrations and any
+   * caller-supplied `exclude` substrings. Sorts every `file_rank` row
+   * (≤ MAX_INDEXED_FILES) before filtering.
    */
   async getTopFilesByRank(
     repoId: string,
@@ -644,7 +645,7 @@ export class RepoIntelService implements RepoIntel {
     if (!this.container.config.repoIntelEnabled) return [];
     if (n <= 0) return [];
     const exclude = opts?.exclude ?? [];
-    const rows = await this.repo.getRankedPaths(repoId, Math.max(n * 10, 100));
+    const rows = sortByReadingScore(await this.repo.getScoredPaths(repoId));
     const out: string[] = [];
     for (const r of rows) {
       if (isJunkPath(r.path)) continue;
@@ -653,6 +654,20 @@ export class RepoIntelService implements RepoIntel {
       if (out.length >= n) break;
     }
     return out;
+  }
+
+  async getFileStats(
+    repoId: string,
+    paths: string[],
+  ): Promise<{ path: string; hotness: number; importers: number }[]> {
+    if (!this.container.config.repoIntelEnabled) return [];
+    if (paths.length === 0) return [];
+    return this.repo.getFileStatsFor(repoId, paths);
+  }
+
+  async getEndpoints(repoId: string): Promise<{ file: string; endpoint: string }[]> {
+    if (!this.container.config.repoIntelEnabled) return [];
+    return this.repo.getAllEndpoints(repoId);
   }
 
   /**

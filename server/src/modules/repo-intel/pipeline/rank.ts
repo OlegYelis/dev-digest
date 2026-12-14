@@ -68,3 +68,14 @@ export function computeFileRank(
 
   return base.map((r) => ({ ...r, percentile: pctByPath.get(r.filePath) ?? 0 }));
 }
+
+/**
+ * Reading-path order: `rank × (1 + hotness)` DESC, then path ASC (deterministic).
+ * Pure; returns a new array.
+ */
+export function sortByReadingScore<T extends { path: string; rank: number; hotness: number }>(
+  rows: T[],
+): T[] {
+  const score = (r: T) => r.rank * (1 + r.hotness);
+  return [...rows].sort((a, b) => score(b) - score(a) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}

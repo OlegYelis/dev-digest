@@ -1,0 +1,118 @@
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import onboarding from "../../../../../../../messages/en/onboarding.json";
+import type { OnboardingSection } from "@/lib/types";
+import { SectionCard } from "./SectionCard";
+
+vi.mock("mermaid", () => ({
+  default: {
+    initialize: vi.fn(),
+    parse: vi.fn(async (src: string) => !src.includes("??")),
+    render: vi.fn(async () => ({ svg: '<svg data-testid="diagram-svg"></svg>' })),
+  },
+}));
+
+const base: OnboardingSection = { kind: "architecture", title: "x", body: "", links: [], files: [], commands: [] };
+
+function ui(section: Partial<OnboardingSection>, hotness = true) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={{ onboarding }}>
+      <SectionCard
+        section={{ ...base, ...section }}
+        repoFullName="acme/payments-api"
+        indexSha="sha1"
+        hotnessAvailable={hotness}
+      />
+    </NextIntlClientProvider>,
+  );
+}
+
+const writeText = vi.fn();
+beforeEach(() => {
+  writeText.mockReset();
+  Object.assign(navigator, { clipboard: { writeText } });
+});
+afterEach(cleanup);
+
+describe("SectionCard", () => {
+  it("AC-40 renders the body as Markdown with inline code and the diagram as SVG", async () => {
+    const { container } = ui({ body: "See `src/server.ts` **now**", diagram: "graph TD; A-->B" });
+    expect(screen.getByText("src/server.ts").tagName).toBe("CODE");
+    await waitFor(() => expect(container.querySelector("[data-testid=diagram-svg]")).not.toBeNull());
+  });
+
+  it("AC-34 an invalid diagram is omitted and the text stays", async () => {
+    const { container } = ui({ body: "Text stays", diagram: "graph ??" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.querySelector("[data-testid=diagram-svg]")).toBeNull();
+    expect(screen.getByText("Text stays")).toBeInTheDocument();
+  });
+
+  it("AC-41/42 critical paths: one row per file with Open link to the index SHA in a new tab; no note → path only", () => {
+    ui({
+      kind: "critical_paths",
+      files: [
+        { path: "src/server.ts", note: "entry point", percentile: null, importers: null },
+        { path: "src/b.ts", note: null, percentile: null, importers: null },
+      ],
+    });
+    const open = screen.getAllByRole("link", { name: /Open/ });
+    expect(open).toHaveLength(2);
+    expect(open[0]).toHaveAttribute("href", "https://github.com/acme/payments-api/blob/sha1/src/server.ts");
+    expect(open[0]).toHaveAttribute("target", "_blank");
+    expect(open[0]).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(screen.getByText(/— entry point/)).toBeInTheDocument();
+    expect(screen.queryByText(/— null/)).toBeNull();
+  });
+
+  it("AC-43 / NFR-6 local run: numbered rows; copy copies exactly that command", () => {
+    ui({ kind: "local_run", commands: ["pnpm dev", "pnpm test", "pnpm build"] });
+    expect(screen.getByText("2")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Copy command" }).at(1)!);
+    expect(writeText).toHaveBeenCalledWith("pnpm test");
+  });
+
+  it("AC-44 reading path shows the reason and 'top 3% · imported by 14 files'", () => {
+    ui({ kind: "reading_path", files: [{ path: "src/a.ts", note: "start here", percentile: 97, importers: 14 }] });
+    expect(screen.getByText("start here")).toBeInTheDocument();
+    expect(screen.getByText("top 3% · imported by 14 files")).toBeInTheDocument();
+  });
+
+  it("AC-18 hotness note shown only when hotness is unavailable", () => {
+    const { unmount } = ui({ kind: "reading_path" }, false);
+    expect(screen.getByText(onboarding.hotnessUnavailable)).toBeInTheDocument();
+    unmount();
+    ui({ kind: "reading_path" }, true);
+    expect(screen.queryByText(onboarding.hotnessUnavailable)).toBeNull();
+  });
+
+  it("AC-45 first tasks renders a list with links as Markdown", () => {
+    ui({ kind: "first_tasks", body: "- fix [a](src/a.ts)\n- fix [b](src/b.ts)" });
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "a" })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/payments-api/blob/sha1/src/a.ts",
+    );
+  });
+
+  it("AC-46 raw HTML / script in the body never reaches the DOM", () => {
+    const { container } = ui({ kind: "first_tasks", body: "hi <script>alert(1)</script>" });
+    expect(container.querySelector("script")).toBeNull();
+  });
+
+  it("unavailable section shows the index-unavailable line instead of content", () => {
+    ui({ kind: "critical_paths", unavailable: "no_index", body: "hidden body" });
+    expect(screen.getByText(onboarding.indexUnavailable)).toBeInTheDocument();
+    expect(screen.queryByText("hidden body")).toBeNull();
+  });
+
+  it("NFR-6 collapse chevron has an accessible name and toggles aria-expanded", () => {
+    ui({ body: "Body text" });
+    const btn = screen.getByRole("button", { name: "Collapse section" });
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(btn);
+    expect(screen.getByRole("button", { name: "Expand section" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Body text")).toBeNull();
+  });
+});

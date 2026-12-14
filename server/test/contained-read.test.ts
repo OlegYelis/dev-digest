@@ -88,6 +88,57 @@ describe('listContainedFiles', () => {
   });
 });
 
+describe('listContainedFiles cap / order / skipDirs', () => {
+  let base: string;
+  const make = async (name: string, order: string[]) => {
+    const root = join(base, name);
+    for (const f of order) {
+      await mkdir(join(root, f, '..'), { recursive: true });
+      await writeFile(join(root, f), 'x');
+    }
+    return root;
+  };
+  const all = ['a.ts', 'b.ts', 'src/c.ts', 'src/d.ts', 'dist/e.ts'];
+
+  beforeAll(async () => {
+    base = await mkdtemp(join(tmpdir(), 'dd-cap-'));
+  });
+  afterAll(async () => {
+    await rm(base, { recursive: true, force: true });
+  });
+
+  it('maxEntries stops the walk and reports capped once', async () => {
+    const root = await make('cap', all);
+    let capped = 0;
+    const files = await listContainedFiles(root, { accept: () => true, maxEntries: 2, onCapped: () => capped++ });
+    expect(files).toHaveLength(2);
+    expect(capped).toBe(1);
+  });
+
+  it('is unlimited and never reports capped by default', async () => {
+    const root = await make('nocap', all);
+    let capped = 0;
+    const files = await listContainedFiles(root, { accept: () => true, onCapped: () => capped++ });
+    expect(files).toHaveLength(5);
+    expect(capped).toBe(0);
+  });
+
+  it('the same tree created in two orders gives the identical capped list', async () => {
+    const one = await make('o1', all);
+    const two = await make('o2', [...all].reverse());
+    const run = async (r: string) =>
+      (await listContainedFiles(r, { accept: () => true, maxEntries: 3 })).map((f) => f.path);
+    expect(await run(one)).toEqual(await run(two));
+    expect(await run(one)).toEqual(['a.ts', 'b.ts', 'dist/e.ts']);
+  });
+
+  it('skipDirs excludes extra directories', async () => {
+    const root = await make('skip', all);
+    const files = await listContainedFiles(root, { accept: () => true, skipDirs: new Set(['dist']) });
+    expect(files.map((f) => f.path)).toEqual(['a.ts', 'b.ts', 'src/c.ts', 'src/d.ts']);
+  });
+});
+
 describe('loadConfig projectContextGlobs', () => {
   it('splits, trims and drops empty entries', () => {
     const c = loadConfig({ PROJECT_CONTEXT_GLOBS: 'a/**/*.md, b/*.md,, ' } as NodeJS.ProcessEnv);

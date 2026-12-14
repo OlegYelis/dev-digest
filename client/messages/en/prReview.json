@@ -141,5 +141,9 @@
     "loadErrorBody": "PR #{number} could not be loaded.",
     "confirmDeleteRun": "Delete this run from history? (its logs are removed too)",
     "description": "Description"
+  },
+  "startHere": {
+    "text": "New to this repo? Start here:",
+    "link": "Onboarding Tour"
   }
 }

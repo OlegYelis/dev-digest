@@ -169,4 +169,11 @@ export interface RepoIntel {
     opts?: { exclude?: string[] },
   ): Promise<string[]>;
   getCriticalPaths(repoId: string): Promise<string[][]>;
+  /** Hotness + distinct importer count per path; `[]` when flag off / no paths. */
+  getFileStats(
+    repoId: string,
+    paths: string[],
+  ): Promise<{ path: string; hotness: number; importers: number }[]>;
+  /** Every `file_facts.endpoints` entry, ordered by file then endpoint; `[]` when flag off. */
+  getEndpoints(repoId: string): Promise<{ file: string; endpoint: string }[]>;
 }

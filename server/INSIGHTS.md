@@ -11,6 +11,9 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-12-14 — Services can't `import type { FastifyBaseLogger } from 'fastify'`: dependency-cruiser `application-no-infra` flags even type imports. Declare a local `{ warn(obj, msg) }` logger interface and pass `req.log` from the route (modules/onboarding/service.ts › Logger).
+- 2026-12-14 — `completeStructured`'s `schema: ZodType<T>` infers T from the schema's input type, so `.default([])` fields come back optional; re-`parse(res.data)` with the schema to get output types (modules/onboarding/service.ts › narrate).
+- 2026-12-14 — With the postgres-js driver, `db.execute(sql…)` returns an array, not `{ rows }`; count rows with a drizzle `select` in it-tests (test/onboarding.it.test.ts › rows).
 - 2026-12-14 — Run-cap budgeting for project context charges each doc's pre-marker length (40k), not the appended `[… truncated …]` marker, so "3 docs at 40k = 120k" fits the 120k cap exactly (src/modules/reviews/helpers.ts › budgetProjectContext).
 - 2026-12-14 — A module service built by a container getter must take only container slices (`ProjectContextService({ db, config })`, db typed as `ConstructorParameters<typeof Repo>[0]`), not the whole `Container` — passing `this` creates a `no-circular` (service ↔ container), and importing `Db` from `db/client` into the service fails `application-no-infra` (src/platform/container.ts › projectContext).
 - 2026-12-13 — First GraphQL use: `OctokitGitHubClient.pullsTouchingPaths` sends one aliased query (`p0..pN: history(path: $pN …)`); user-controlled paths go ONLY into GraphQL variables, only index-based alias/variable names are generated into the query text, and `parsePathHistory` Zod-parses `data` (throws → service maps to 502; `object: null` = deleted base ref → `{}`) (src/adapters/github/octokit.ts › buildPathHistoryQuery).

@@ -42,30 +42,48 @@ const SKIP_DIRS = new Set(['.git', 'node_modules']);
  * List regular files under `root` whose POSIX relative path passes `accept`.
  * Never follows symlinks (a symlinked file or dir is skipped), skips `.git` and
  * `node_modules` at any depth, enters other dot-directories, drops files over
- * `maxBytes`, and skips unreadable directories. Sorting/capping is the caller's.
+ * `maxBytes`, and skips unreadable directories. Entries are visited in name order
+ * (deterministic under `maxEntries`); `skipDirs` adds to the built-in skips. Once
+ * `maxEntries` files are collected the walk stops and `onCapped` fires once.
  */
 export async function listContainedFiles(
   root: string,
-  opts: { accept: (rel: string) => boolean; maxBytes?: number },
+  opts: {
+    accept: (rel: string) => boolean;
+    maxBytes?: number;
+    maxEntries?: number;
+    skipDirs?: ReadonlySet<string>;
+    onCapped?: () => void;
+  },
 ): Promise<{ path: string; bytes: number; mtime: Date }[]> {
   const maxBytes = opts.maxBytes ?? MAX_CHECKOUT_FILE_BYTES;
   const out: { path: string; bytes: number; mtime: Date }[] = [];
+  const max = opts.maxEntries ?? Infinity;
+  let capped = false;
+  const skip = (name: string): boolean => SKIP_DIRS.has(name) || !!opts.skipDirs?.has(name);
   const walk = async (dir: string, prefix: string): Promise<void> => {
+    if (capped) return;
     let entries;
     try {
       entries = await readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const e of entries) {
+      if (capped) return;
       const rel = prefix ? `${prefix}/${e.name}` : e.name;
       if (e.isDirectory()) {
-        if (!SKIP_DIRS.has(e.name)) await walk(join(dir, e.name), rel);
+        if (!skip(e.name)) await walk(join(dir, e.name), rel);
       } else if (e.isFile() && opts.accept(rel)) {
         try {
           const info = await lstat(join(dir, e.name));
           if (info.isFile() && info.size <= maxBytes) {
             out.push({ path: rel, bytes: info.size, mtime: info.mtime });
+            if (out.length >= max) {
+              capped = true;
+              opts.onCapped?.();
+            }
           }
         } catch {
           /* vanished or unreadable: skip */
