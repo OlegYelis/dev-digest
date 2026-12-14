@@ -1,5 +1,5 @@
-import { readFile, realpath, stat } from 'node:fs/promises';
-import { isAbsolute, resolve, sep } from 'node:path';
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join, resolve, sep } from 'node:path';
 
 /** Upper bound for a single file read off a checkout (sources, configs, docs). */
 export const MAX_CHECKOUT_FILE_BYTES = 2 * 1024 * 1024;
@@ -34,4 +34,45 @@ export async function readContainedFile(
   } catch {
     return null;
   }
+}
+
+const SKIP_DIRS = new Set(['.git', 'node_modules']);
+
+/**
+ * List regular files under `root` whose POSIX relative path passes `accept`.
+ * Never follows symlinks (a symlinked file or dir is skipped), skips `.git` and
+ * `node_modules` at any depth, enters other dot-directories, drops files over
+ * `maxBytes`, and skips unreadable directories. Sorting/capping is the caller's.
+ */
+export async function listContainedFiles(
+  root: string,
+  opts: { accept: (rel: string) => boolean; maxBytes?: number },
+): Promise<{ path: string; bytes: number; mtime: Date }[]> {
+  const maxBytes = opts.maxBytes ?? MAX_CHECKOUT_FILE_BYTES;
+  const out: { path: string; bytes: number; mtime: Date }[] = [];
+  const walk = async (dir: string, prefix: string): Promise<void> => {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const rel = prefix ? `${prefix}/${e.name}` : e.name;
+      if (e.isDirectory()) {
+        if (!SKIP_DIRS.has(e.name)) await walk(join(dir, e.name), rel);
+      } else if (e.isFile() && opts.accept(rel)) {
+        try {
+          const info = await lstat(join(dir, e.name));
+          if (info.isFile() && info.size <= maxBytes) {
+            out.push({ path: rel, bytes: info.size, mtime: info.mtime });
+          }
+        } catch {
+          /* vanished or unreadable: skip */
+        }
+      }
+    }
+  };
+  await walk(root, '');
+  return out;
 }

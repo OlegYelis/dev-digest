@@ -2,7 +2,8 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readContainedFile } from '../src/platform/contained-read.js';
+import { readContainedFile, listContainedFiles } from '../src/platform/contained-read.js';
+import { loadConfig } from '../src/platform/config.js';
 import { parseChangedFiles } from '../src/adapters/astgrep/index.js';
 
 /**
@@ -54,5 +55,47 @@ describe('readContainedFile', () => {
     const okOnly = await parseChangedFiles(clone, ['src/ok.ts']);
     expect(both.symbols).toEqual(okOnly.symbols);
     expect(JSON.stringify(both)).not.toContain('leakedSecret');
+  });
+});
+
+describe('listContainedFiles', () => {
+  let base: string;
+  let clone: string;
+
+  beforeAll(async () => {
+    base = await mkdtemp(join(tmpdir(), 'dd-list-'));
+    clone = join(base, 'clone');
+    for (const d of ['specs', 'node_modules/p/docs', '.git/docs', '.devdigest/specs', 'docs']) {
+      await mkdir(join(clone, d), { recursive: true });
+    }
+    await writeFile(join(base, 'outside.md'), 'secret');
+    await writeFile(join(clone, 'specs', 'a.md'), 'a');
+    await symlink('../../outside.md', join(clone, 'specs', 'x.md'));
+    await writeFile(join(clone, 'node_modules/p/docs/y.md'), 'y');
+    await writeFile(join(clone, '.git/docs/z.md'), 'z');
+    await writeFile(join(clone, 'docs', 'big.md'), 'x'.repeat(3 * 1024 * 1024));
+    await writeFile(join(clone, '.devdigest/specs/c.md'), 'c');
+  });
+
+  afterAll(async () => {
+    await rm(base, { recursive: true, force: true });
+  });
+
+  it('lists regular md files, incl. dot-dirs; skips symlinks, .git, node_modules, oversize', async () => {
+    const files = await listContainedFiles(clone, { accept: (r) => r.endsWith('.md') });
+    expect(files.map((f) => f.path).sort()).toEqual(['.devdigest/specs/c.md', 'specs/a.md']);
+    expect(files.find((f) => f.path === 'specs/a.md')?.bytes).toBe(1);
+  });
+});
+
+describe('loadConfig projectContextGlobs', () => {
+  it('splits, trims and drops empty entries', () => {
+    const c = loadConfig({ PROJECT_CONTEXT_GLOBS: 'a/**/*.md, b/*.md,, ' } as NodeJS.ProcessEnv);
+    expect(c.projectContextGlobs).toEqual(['a/**/*.md', 'b/*.md']);
+  });
+  it('defaults when unset or blank', () => {
+    const def = ['**/{specs,docs,insights}/**/*.md'];
+    expect(loadConfig({} as NodeJS.ProcessEnv).projectContextGlobs).toEqual(def);
+    expect(loadConfig({ PROJECT_CONTEXT_GLOBS: ' , ' } as NodeJS.ProcessEnv).projectContextGlobs).toEqual(def);
   });
 });

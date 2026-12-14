@@ -129,6 +129,7 @@
   "editor": {
     "tabs": {
       "config": "Config",
+      "context": "Context",
       "preview": "Preview",
       "stats": "Stats",
       "versions": "Versions"
@@ -138,6 +139,10 @@
     "delete": "Delete skill",
     "deleteTitle": "Delete skill?",
     "deleteBody": "\"{name}\" will be unlinked from every agent. This cannot be undone."
+  },
+  "context": {
+    "title": "Project context to use",
+    "hint": "Any agent using this skill inherits these documents."
   },
   "config": {
     "title": "Configuration",

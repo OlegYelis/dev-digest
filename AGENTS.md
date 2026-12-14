@@ -32,7 +32,7 @@ Before working inside a package, read its `AGENTS.md` (in case it was not auto-l
 
 ## Do not touch
 - `server/src/db/migrations/**` — generate via drizzle-kit only.
-- `.claude/skills/**` — synced from `skills-lock.json` (except local `engineering-insights/`, `frontend-ui-architecture/`, `onion-architecture/`, `pr-self-review/`, `sdd/`).
+- `.claude/skills/**` — synced from `skills-lock.json` (except local `engineering-insights/`, `frontend-ui-architecture/`, `onion-architecture/`, `pr-self-review/`, `sdd/`, `workflow-retro/`).
 
 ## Docs — read when relevant
 - Product overview, architecture diagram, roadmap → README.md

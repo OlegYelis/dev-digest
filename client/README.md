@@ -27,12 +27,15 @@ flowchart TD
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
 
+  PULLS --> CTX["/repos/:repoId/context<br/>Project Context (docs list · preview · local edit)"]
   AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config)"]
   SETTINGS["/settings/:section<br/>API keys · models"]
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
   PR -->|"GET /pulls/:id · /pulls/:id/blast · /pulls/:id/history · /reviews · /pulls/:id/comments<br/>POST /pulls/:id/review · /findings/:id/(accept|dismiss)"| API
-  AGENTS -->|"/agents · /agents/:id"| API
+  CTX -->|"GET /repos/:id/context<br/>POST /repos/:id/context/reindex<br/>GET|PUT|DELETE /repos/:id/context/doc"| API
+  AGENTS -->|"/agents · /agents/:id · /agents/:id/context (GET|PUT)"| API
+  SKILLS["/skills/:id<br/>editor (Context tab)"] -->|"/skills/:id/context (GET|PUT)"| API
   SETTINGS -->|"/settings · /providers"| API
 ```
 

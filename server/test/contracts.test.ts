@@ -16,6 +16,8 @@ import {
   Settings,
   Repo,
   PrDetail,
+  SpecFile,
+  IndexStatus,
 } from '@devdigest/shared';
 
 /**
@@ -233,5 +235,29 @@ describe('platform DTOs', () => {
         commits: [],
       }),
     ).not.toThrow();
+  });
+});
+
+describe('Project Context contracts', () => {
+  it('SpecFile with only path parses', () => {
+    expect(SpecFile.parse({ path: 'specs/a.md' }).path).toBe('specs/a.md');
+  });
+
+  it('IndexStatus without documents parses', () => {
+    expect(IndexStatus.parse({ status: 'done', pct: 100 }).documents).toBeUndefined();
+  });
+
+  it('RunTrace without specs_missing defaults to []', () => {
+    const trace = RunTrace.parse({
+      config: { agent: 'a', model: 'm' },
+      stats: { duration_ms: 1, tokens_in: 1, tokens_out: 1, findings: 0, grounding: '0/0' },
+      prompt_assembly: { system: 's', user: 'u' },
+      tool_calls: [],
+      raw_output: '',
+      memory_pulled: [],
+      specs_read: [],
+      log: [],
+    });
+    expect(trace.specs_missing).toEqual([]);
   });
 });

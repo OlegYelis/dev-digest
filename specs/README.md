@@ -42,3 +42,5 @@ spec-creator → spec (WHAT/WHY) → implementation-planner → plan (HOW) → i
 
 ## Index
 
+- [2026-12-14-project-context.md](2026-12-14-project-context.md) — Project Context: attach repo Markdown docs to agents/skills, inject as untrusted `## Project context`, show in run trace (approved)
+

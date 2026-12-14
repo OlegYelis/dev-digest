@@ -17,6 +17,7 @@ export {
   describePromptSections,
   wrapUntrusted,
   type PromptParts,
+  type ProjectContextDoc,
   type AssembledPrompt,
   type PromptSectionInfo,
 } from './prompt.js';

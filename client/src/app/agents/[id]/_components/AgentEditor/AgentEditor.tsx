@@ -1,4 +1,4 @@
-/* AgentEditor — agent editor: Config (model + system prompt) and Skills tabs.
+/* AgentEditor — agent editor: Config (model + system prompt), Skills and Context tabs.
    Later milestones add Evals/Stats/CI.
    Tab state still lives in ?tab= for forward-compatibility. */
 "use client";
@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Tabs } from "@devdigest/ui";
 import type { Agent } from "@devdigest/shared";
 import { ConfigTab } from "./_components/ConfigTab";
+import { ContextTab } from "./_components/ContextTab";
 import { SkillsTab } from "./_components/SkillsTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
@@ -23,6 +24,8 @@ export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; 
       <div style={s.body}>
         {tab === "skills" ? (
           <SkillsTab agentId={agent.id} />
+        ) : tab === "context" ? (
+          <ContextTab agentId={agent.id} />
         ) : (
           // key: a different agent remounts the form with fresh state
           <ConfigTab key={agent.id} agent={agent} />

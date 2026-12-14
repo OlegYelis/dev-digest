@@ -10,7 +10,7 @@
   "kb": "{kb}kb",
   "empty": {
     "title": "No spec files yet",
-    "body": "Drop your PRDs, tech specs, and acceptance criteria under .devdigest/specs/. Every agent and the PR brief read them as grounding context."
+    "body": "Drop your PRDs, tech specs, and acceptance criteria under specs/, docs/ or insights/ folders (for example .devdigest/specs/). Every agent and the PR brief read them as grounding context."
   },
   "mode": {
     "preview": "preview",
@@ -20,5 +20,31 @@
     "loadError": "Couldn’t load spec",
     "save": "Save",
     "saving": "Saving…"
+  },
+  "picker": {
+    "filterPlaceholder": "Filter documents…",
+    "badge": {
+      "ofTotal": "{attached} of {total} attached"
+    },
+    "preview": "Preview",
+    "previewLabel": "Preview {path}",
+    "notFound": "not found",
+    "tokens": "≈ {tokens} tokens",
+    "usedBy": "Used by {n, plural, one {# agent} other {# agents}}",
+    "attach": "Attached"
+  },
+  "rescan": "Rescan",
+  "edited": "edited",
+  "footer": "● {n, plural, one {# document} other {# documents}} · ≈ {tokens} tokens total · refreshed {ago}",
+  "capNote": "Showing the first {max} documents.",
+  "diff": {
+    "baseChanged": "The committed file changed since this edit was saved.",
+    "identical": "No changes",
+    "discard": "Discard edit"
+  },
+  "discard": {
+    "title": "Discard local edit?",
+    "body": "The document goes back to the committed text. Your edit will be lost.",
+    "confirm": "Discard edit"
   }
 }

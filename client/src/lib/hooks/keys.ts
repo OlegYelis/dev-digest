@@ -13,6 +13,8 @@ export const queryKeys = {
   pulls: (repoId: Id) => ["pulls", repoId] as const,
   pull: (prId: Id) => ["pull", prId] as const,
   context: (repoId: Id) => ["context", repoId] as const,
+  contextDoc: (repoId: Id, path: Id) => ["context-doc", repoId, path] as const,
+  contextAttachments: (kind: "agent" | "skill", id: Id) => ["context-attachments", kind, id] as const,
   repoIntelState: (repoId: Id) => ["repo-intel-state", repoId] as const,
 
   agents: () => ["agents"] as const,

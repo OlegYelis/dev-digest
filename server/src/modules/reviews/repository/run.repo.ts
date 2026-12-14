@@ -1,7 +1,7 @@
 import { and, desc, eq } from 'drizzle-orm';
 import type { Db } from '../../../db/client.js';
 import * as t from '../../../db/schema.js';
-import type { RunSummary, RunTrace } from '@devdigest/shared';
+import { RunTrace as RunTraceSchema, type RunSummary, type RunTrace } from '@devdigest/shared';
 
 // ---- in-flight / history --------------------------------------------------
 
@@ -186,7 +186,13 @@ export async function saveRunTrace(db: Db, runId: string, trace: RunTrace): Prom
 
 export async function getRunTrace(db: Db, runId: string): Promise<RunTrace | undefined> {
   const [row] = await db.select().from(t.runTraces).where(eq(t.runTraces.runId, runId));
-  return row ? (row.trace as RunTrace) : undefined;
+  if (!row) return undefined;
+  // Rows written before `specs_missing` existed lack it: parse fills the default,
+  // and a row that no longer parses still falls back to the raw cast.
+  const parsed = RunTraceSchema.safeParse(row.trace);
+  if (parsed.success) return parsed.data;
+  const raw = row.trace as RunTrace;
+  return { ...raw, specs_missing: raw.specs_missing ?? [] };
 }
 
 // ---- run ↔ skill record (S11) ----------------------------------------------

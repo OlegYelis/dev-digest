@@ -35,6 +35,7 @@ const EnvSchema = z.object({
   // API_ALLOWED_HOSTS or the Host check rejects them.
   API_HOST: z.string().min(1).default('127.0.0.1'),
   API_ALLOWED_HOSTS: z.string().optional(),
+  PROJECT_CONTEXT_GLOBS: z.string().optional(),
   // Detailed prompt-assembly logs (hashes, per-section records). Honoured only when
   // API_HOST is loopback, so it can never be switched on for a network-exposed API.
   PROMPT_LOG_DETAIL: z.string().optional(),
@@ -48,6 +49,8 @@ const EnvSchema = z.object({
     z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
   ),
 });
+
+const DEFAULT_PROJECT_CONTEXT_GLOBS = ['**/{specs,docs,insights}/**/*.md'];
 
 export type AppConfig = {
   databaseUrl: string;
@@ -81,10 +84,16 @@ export type AppConfig = {
    * EXACTLY like the ripgrep-only baseline.
    */
   repoIntelEnabled: boolean;
+  /** Globs (repo-relative, POSIX) that select Markdown docs for Project Context. */
+  projectContextGlobs: string[];
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = EnvSchema.parse(env);
+  const projectContextGlobs = (parsed.PROJECT_CONTEXT_GLOBS ?? '')
+    .split(',')
+    .map((g) => g.trim())
+    .filter((g) => g.length > 0);
   const cloneDirRaw =
     parsed.DEVDIGEST_CLONE_DIR ?? join(homedir(), '.devdigest', 'workspace');
   const cloneDir = isAbsolute(cloneDirRaw) ? cloneDirRaw : resolve(process.cwd(), cloneDirRaw);
@@ -111,5 +120,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webOrigin: `http://localhost:${parsed.WEB_PORT}`,
     embeddingsEnabled: parsed.EMBEDDINGS_ENABLED === 'true',
     repoIntelEnabled: parsed.REPO_INTEL_ENABLED !== 'false',
+    projectContextGlobs: projectContextGlobs.length > 0 ? projectContextGlobs : DEFAULT_PROJECT_CONTEXT_GLOBS,
   };
 }

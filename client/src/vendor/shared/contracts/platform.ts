@@ -259,11 +259,23 @@ export const PrCommentInput = z.object({
 export type PrCommentInput = z.infer<typeof PrCommentInput>;
 
 // ---- Project Context ----
+export const ContextDocType = z.enum(['specs', 'docs', 'insights']);
+export type ContextDocType = z.infer<typeof ContextDocType>;
+
 export const SpecFile = z.object({
   path: z.string(),
   content: z.string().nullish(),
+  /** Character count of the effective text. */
   size: z.number().int().nullish(),
   updated_at: z.string().nullish(),
+  type: ContextDocType.nullish(),
+  tokens: z.number().int().nullish(),
+  edited: z.boolean().nullish(),
+  used_by: z.number().int().nullish(),
+  /** Read-one only, when edited. */
+  committed_content: z.string().nullish(),
+  /** Read-one only. */
+  base_changed: z.boolean().nullish(),
 });
 export type SpecFile = z.infer<typeof SpecFile>;
 
@@ -272,8 +284,26 @@ export const IndexStatus = z.object({
   pct: z.number().min(0).max(100),
   message: z.string().nullish(),
   chunks_indexed: z.number().int().nullish(),
+  /** Documents found by a rescan. */
+  documents: z.number().int().nullish(),
 });
 export type IndexStatus = z.infer<typeof IndexStatus>;
+
+/** GET response and PUT body for agent/skill attachments; limits enforced by the service (400). */
+export const ContextPaths = z.object({ paths: z.array(z.string()) });
+export type ContextPaths = z.infer<typeof ContextPaths>;
+
+export const ContextEditInput = z.object({ path: z.string(), content: z.string() });
+export type ContextEditInput = z.infer<typeof ContextEditInput>;
+
+export const PROJECT_CONTEXT_LIMITS = {
+  maxAttachedPaths: 50,
+  maxPathChars: 512,
+  maxDocs: 1000,
+  maxEditChars: 200_000,
+  maxDocChars: 40_000,
+  maxRunChars: 120_000,
+} as const;
 
 // ---- Run request (review trigger; owned by A2, contract lives here) ----
 export const RunRequest = z.object({

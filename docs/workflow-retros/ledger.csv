@@ -1,0 +1,2 @@
+date,session,topic,agents,nested,max_parallel,parallelism_factor,total_tokens,main_output_tokens,cache_hit_ratio_main,cost_usd,resumes,stopped,tool_errors,tool_denied,top_recommendation
+2026-12-14,89d3deaa-f232-469d-a8b9-9af3fa0f21f0,project-context spec + workflow-retro skill,1,0,1,1.0,10323234,52728,0.974,,3,0,0,1,spec-creator: scope-changing questions -> NEEDS_INPUT before drafting when run as subagent

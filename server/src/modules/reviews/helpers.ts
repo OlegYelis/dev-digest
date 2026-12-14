@@ -235,3 +235,53 @@ export function toIntentDto(row: IntentRow, prHeadSha: string): PrIntentRecord {
     detected_at: row.detectedAt.toISOString(),
   };
 }
+
+// ---- Project Context (run-time resolution + budget) -------------------------
+
+/** Agent's attached paths first, then each injected skill's (in skill order); first occurrence wins (AC-21). */
+export function resolveRunDocPaths(agentPaths: string[], skillPathLists: string[][]): string[] {
+  return [...new Set([...agentPaths, ...skillPathLists.flat()])];
+}
+
+export interface BudgetDoc {
+  path: string;
+  content: string;
+  edited: boolean;
+}
+
+export interface BudgetResult {
+  injected: BudgetDoc[];
+  /** Docs dropped by the total cap (AC-31), in run order. */
+  missing: { path: string; reason: 'over total cap' }[];
+  notes: string[];
+}
+
+/** Apply the per-doc (AC-30) and per-run (AC-31) character caps. Pure. */
+export function budgetProjectContext(
+  docs: BudgetDoc[],
+  limits: { maxDocChars: number; maxRunChars: number },
+): BudgetResult {
+  const injected: BudgetDoc[] = [];
+  const missing: BudgetResult['missing'] = [];
+  const notes: string[] = [];
+  let total = 0;
+  let capped = false;
+  for (const doc of docs) {
+    let content = doc.content;
+    let counted = content.length; // the truncation marker is not charged to the run cap
+    if (!capped && content.length > limits.maxDocChars) {
+      notes.push(`Project context: truncated ${doc.path} (first ${limits.maxDocChars} of ${content.length} characters)`);
+      counted = limits.maxDocChars;
+      content = `${content.slice(0, limits.maxDocChars)}\n\n[… truncated: first ${limits.maxDocChars} of ${doc.content.length} characters]`;
+    }
+    // Once one doc overflows the run cap, every later doc is dropped too (AC-31).
+    if (capped || total + counted > limits.maxRunChars) {
+      capped = true;
+      missing.push({ path: doc.path, reason: 'over total cap' });
+      continue;
+    }
+    total += counted;
+    injected.push({ ...doc, content });
+  }
+  return { injected, missing, notes };
+}
