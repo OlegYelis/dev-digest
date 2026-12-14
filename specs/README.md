@@ -43,4 +43,5 @@ spec-creator → spec (WHAT/WHY) → implementation-planner → plan (HOW) → i
 ## Index
 
 - [2026-12-14-project-context.md](2026-12-14-project-context.md) — Project Context: attach repo Markdown docs to agents/skills, inject as untrusted `## Project context`, show in run trace (approved)
+- [2026-12-14-onboarding-generator.md](2026-12-14-onboarding-generator.md) — Onboarding Tour: five-section per-repo tour from deterministic repo-intel/checkout facts + one LLM call, rank-ordered reading path, honest skeleton fallback (approved)
 
