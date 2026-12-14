@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Read-only security reviewer. Use after the implementer and test-writer (or on any diff) to check that changed code does not open an exploit path or weaken the repo's trust boundaries (local-only host/origin, clone containment, SSRF guard, prompt-injection handling, secrets, subprocesses). Assigns CRITICAL/WARNING/SUGGESTION with file:line, exploit scenario and rule source. Never modifies files.
+description: Read-only security reviewer. Use after the implementer and the plan-verifier gate, in parallel with architecture-reviewer (or on any diff) to check that changed code does not open an exploit path or weaken the repo's trust boundaries (local-only host/origin, clone containment, SSRF guard, prompt-injection handling, secrets, subprocesses). Assigns CRITICAL/WARNING/SUGGESTION with file:line, exploit scenario and rule source. Never modifies files.
 model: opus
 tools: Read, Grep, Glob, Bash
 skills: security

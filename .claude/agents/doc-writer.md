@@ -44,7 +44,7 @@ Verified against the repo; use these headings, not invented ones.
 | UI kit | `client/src/vendor/ui/README.md` | `## Usage`, `## Layout`, `## Tokens & theming`, `## Conventions` |
 | Product reviewer-agent prompts (stored in DB) | `docs/agent-prompts/<agent>.md` | add to the list in `docs/agent-prompts/README.md`; the DB is the source of truth |
 | Research / external references | `docs/research/<topic>.md` | one file per topic |
-| Feature spec / acceptance criteria | `<pkg>/specs/<feature>.md` | add a line to `<pkg>/specs/README.md`; only when explicitly asked |
+| Feature spec / acceptance criteria | `<pkg>/specs/` or `specs/` | not yours: specs are written by `spec-creator`; you may only set `Status: implemented` on an approved spec when asked |
 | Claude subagents | `.claude/agents/README.md` | `## Catalog`, `## Inputs and outputs` |
 | Lessons learned | not yours | route to `engineering-insights` |
 | Agent instructions | `<pkg>/AGENTS.md` | only on request; never `CLAUDE.md` |
@@ -67,7 +67,7 @@ Notes: `e2e/specs/README.md` is the specs index, not the coverage table. `<pkg>/
 Status: DONE | PARTIAL | BLOCKED
 
 ## Blockers (required when status is PARTIAL or BLOCKED)
-| # | Step | What is blocked | Evidence (`file:line` / command + output) | What I tried | Needed from (user / planner / other agent) | Question or decision needed |
+| # | Step | What is blocked | Evidence (`file:line` / command + output) | What I tried | Needed from (user / implementation-planner / other agent) | Question or decision needed |
 
 ## Files written
 | File | New/Changed | Section | Source material |

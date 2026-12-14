@@ -32,7 +32,7 @@ Before working inside a package, read its `AGENTS.md` (in case it was not auto-l
 
 ## Do not touch
 - `server/src/db/migrations/**` — generate via drizzle-kit only.
-- `.claude/skills/**` — synced from `skills-lock.json` (except local `engineering-insights/`, `frontend-ui-architecture/`, `onion-architecture/`, `pr-self-review/`).
+- `.claude/skills/**` — synced from `skills-lock.json` (except local `engineering-insights/`, `frontend-ui-architecture/`, `onion-architecture/`, `pr-self-review/`, `sdd/`).
 
 ## Docs — read when relevant
 - Product overview, architecture diagram, roadmap → README.md
@@ -40,5 +40,7 @@ Before working inside a package, read its `AGENTS.md` (in case it was not auto-l
 - Writing/editing reviewer agent prompts → docs/agent-prompts/README.md
 - Per package: `<pkg>/docs/README.md` (how it works), `<pkg>/specs/README.md`
   (what to build), `<pkg>/INSIGHTS.md` (lessons learned).
+- Specs for features spanning several packages → specs/README.md (written by the
+  `spec-creator` agent).
 - Before finishing a task with debugging or a non-trivial change → MUST run the
   `engineering-insights` skill (writes the relevant `<pkg>/INSIGHTS.md`, not here).
