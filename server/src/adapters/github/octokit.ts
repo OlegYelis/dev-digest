@@ -1,4 +1,5 @@
 import { Octokit } from 'octokit';
+import { z } from 'zod';
 import type {
   GitHubClient,
   RepoRef,
@@ -11,10 +12,86 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  PathPull,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
 
 const TIMEOUT = 30_000;
+const PRS_PER_COMMIT = 3;
+
+/**
+ * GraphQL for "PRs that touched each path". Paths are NEVER interpolated: they travel as
+ * `$p0..$pN: String!` variables; only the alias/variable names (index-based) are generated.
+ */
+export function buildPathHistoryQuery(count: number): string {
+  const idx = Array.from({ length: count }, (_, i) => i);
+  const decls = idx.map((i) => `$p${i}: String!`).join(', ');
+  const aliases = idx
+    .map(
+      (i) =>
+        `p${i}: history(path: $p${i}, first: $n) { nodes { associatedPullRequests(first: ${PRS_PER_COMMIT}) { nodes { number title mergedAt author { login } baseRepository { nameWithOwner } } } } }`,
+    )
+    .join('\n        ');
+  return `query($owner: String!, $name: String!, $ref: String!, $n: Int!${decls ? ', ' + decls : ''}) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $ref) {
+      ... on Commit {
+        ${aliases}
+      }
+    }
+  }
+}`;
+}
+
+const PathHistoryData = z.object({
+  repository: z
+    .object({
+      object: z.record(z.string(), z.unknown()).nullable(),
+    })
+    .nullable(),
+});
+const HistoryAlias = z.object({
+  nodes: z.array(
+    z.object({
+      associatedPullRequests: z.object({
+        nodes: z.array(
+          z.object({
+            number: z.number().int(),
+            title: z.string(),
+            mergedAt: z.string().nullable(),
+            author: z.object({ login: z.string() }).nullable(),
+            baseRepository: z.object({ nameWithOwner: z.string() }).nullable(),
+          }),
+        ),
+      }),
+    }),
+  ),
+});
+
+/**
+ * Maps the aliased GraphQL `data` back to paths. Throws if the shape is wrong (caller → 502).
+ * `associatedPullRequests` also returns PRs from the fork network (e.g. the upstream of a fork),
+ * whose numbers collide with this repo's, so only PRs based on `repoFullName` are kept.
+ */
+export function parsePathHistory(data: unknown, paths: string[], repoFullName: string): Record<string, PathPull[]> {
+  const own = repoFullName.toLowerCase();
+  const obj = PathHistoryData.parse(data).repository?.object;
+  if (!obj) return {}; // base ref no longer exists
+  const out: Record<string, PathPull[]> = {};
+  paths.forEach((path, i) => {
+    const alias = obj[`p${i}`];
+    if (alias === undefined) return;
+    out[path] = HistoryAlias.parse(alias).nodes.flatMap((c) =>
+      c.associatedPullRequests.nodes.filter((p) => p.baseRepository?.nameWithOwner.toLowerCase() === own).map((p) => ({
+        number: p.number,
+        title: p.title,
+        mergedAt: p.mergedAt,
+        author: p.author?.login ?? 'unknown',
+      })),
+    );
+  });
+  return out;
+}
 
 function mapStatus(state: string, merged: boolean | undefined): PrStatus {
   if (merged) return 'merged';
@@ -382,6 +459,21 @@ export class OctokitGitHubClient implements GitHubClient {
     if (typeof text !== 'string') throw new Error(`not a file: ${path}`);
     if (Buffer.byteLength(text, 'utf8') > maxBytes) throw new Error(`file too large: ${path}`);
     return text;
+  }
+
+  async pullsTouchingPaths(
+    repo: RepoRef,
+    ref: string,
+    paths: string[],
+    commitsPerPath: number,
+  ): Promise<Record<string, PathPull[]>> {
+    if (paths.length === 0) return {};
+    const variables: Record<string, string | number> = { owner: repo.owner, name: repo.name, ref, n: commitsPerPath };
+    paths.forEach((p, i) => (variables[`p${i}`] = p));
+    const data = await withRetry(() =>
+      withTimeout(this.octokit.graphql(buildPathHistoryQuery(paths.length), variables), TIMEOUT),
+    );
+    return parsePathHistory(data, paths, `${repo.owner}/${repo.name}`);
   }
 
   async currentLogin(): Promise<string> {

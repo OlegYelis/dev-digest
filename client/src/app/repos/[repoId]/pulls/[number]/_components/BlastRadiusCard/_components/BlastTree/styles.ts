@@ -1,0 +1,43 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  root: { display: "flex", flexDirection: "column", gap: 2 } as CSSProperties,
+  rowBtn: {
+    width: "100%",
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "5px 6px",
+    borderRadius: 6,
+    border: "none",
+    cursor: "pointer",
+    color: "var(--text-primary)",
+    textAlign: "left",
+  } as CSSProperties,
+  chevron: { color: "var(--text-muted)", transition: "transform .12s" } as CSSProperties,
+  symbol: { fontSize: 12.5, fontWeight: 600 } as CSSProperties,
+  count: { fontSize: 11, color: "var(--text-muted)", marginLeft: "auto" } as CSSProperties,
+  body: { padding: "4px 0 8px 14px" } as CSSProperties,
+  caller: {
+    display: "flex",
+    alignItems: "center",
+    gap: 7,
+    padding: "3px 0 3px 18px",
+    fontSize: 12.5,
+    position: "relative",
+  } as CSSProperties,
+  callerText: { color: "var(--text-primary)", whiteSpace: "nowrap" } as CSSProperties,
+  callerPath: { minWidth: 0, overflow: "hidden", whiteSpace: "nowrap" } as CSSProperties,
+  pathParts: { display: "inline-flex", maxWidth: "100%", minWidth: 0, verticalAlign: "bottom" } as CSSProperties,
+  pathDir: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as CSSProperties,
+  pathFile: { flexShrink: 0, whiteSpace: "nowrap" } as CSSProperties,
+  srOnly: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+  } as CSSProperties,
+  badges: { display: "flex", gap: 6, flexWrap: "wrap", padding: "8px 0 2px 18px" } as CSSProperties,
+} as const;

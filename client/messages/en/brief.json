@@ -20,6 +20,11 @@
     "none": "None stated"
   },
   "noRisks": "No notable risks flagged.",
+  "history": {
+    "title": "Prior PRs touching these files",
+    "error": "Could not load prior PRs from GitHub.",
+    "noToken": "Add a GitHub token in Settings to see prior PRs."
+  },
   "noHistory": "No prior PRs overlap these files.",
   "overlap": "{count} overlap",
   "unavailable": "Brief not available yet.",

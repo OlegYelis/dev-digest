@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "strict": false,
+    "noUncheckedIndexedAccess": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "sourceMap": true,
+    "paths": { "@devdigest/shared": ["./shims/shared-stub.d.ts"] }
+  },
+  "include": ["src/**/*.ts", "shims/*.d.ts"]
+}

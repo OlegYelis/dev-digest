@@ -64,4 +64,30 @@ describe('routes (no DB)', () => {
     expect(res.json().error.code).toBe('validation_error');
     await app.close();
   });
+
+  it('GET /pulls/lookup returns 422 on invalid query', async () => {
+    const app = await buildApp({ config });
+    for (const q of ['repo=nope&number=1', 'repo=a/b&number=0', 'repo=a/b&number=x', 'repo=a/b']) {
+      const res = await app.inject({ method: 'GET', url: `/pulls/lookup?${q}` });
+      expect(res.statusCode, q).toBe(422);
+      expect(res.json().error.code).toBe('validation_error');
+    }
+    await app.close();
+  });
+
+  it('GET /pulls/:id/blast returns 422 on a non-uuid id', async () => {
+    const app = await buildApp({ config });
+    const res = await app.inject({ method: 'GET', url: '/pulls/not-a-uuid/blast' });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('validation_error');
+    await app.close();
+  });
+
+  it('GET /pulls/:id/history returns 422 on a non-uuid id', async () => {
+    const app = await buildApp({ config });
+    const res = await app.inject({ method: 'GET', url: '/pulls/not-a-uuid/history' });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('validation_error');
+    await app.close();
+  });
 });

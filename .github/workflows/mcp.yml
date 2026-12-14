@@ -1,0 +1,64 @@
+# mcp suite — the DevDigest MCP server (@devdigest/mcp, stdio, thin client over the API).
+# Hermetic: fake fetch + in-memory MCP transport, no API / DB / LLM. Uses npm (package-lock.json).
+#
+# server/src/vendor/shared/** is in the path filter because mcp type-checks against it
+# (tsconfig path alias). That source imports zod 3, so server deps must be installed
+# for `tsc` to resolve it (types only; nothing from server runs).
+name: mcp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mcp/**'
+      - 'server/src/vendor/shared/**'
+      - '.github/workflows/mcp.yml'
+  pull_request:
+    paths:
+      - 'mcp/**'
+      - 'server/src/vendor/shared/**'
+      - '.github/workflows/mcp.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - name: Install server deps (zod types for the shared alias)
+        working-directory: server
+        run: pnpm install --frozen-lockfile
+
+      - name: Install mcp deps
+        working-directory: mcp
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: mcp
+        run: npm run typecheck
+
+      - name: Test
+        working-directory: mcp
+        run: npm test
+
+      - name: Build
+        working-directory: mcp
+        run: npm run build

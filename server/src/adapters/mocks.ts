@@ -17,6 +17,7 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  PathPull,
   GitClient,
   CloneOptions,
   UnifiedDiff,
@@ -129,6 +130,8 @@ export interface MockGitHubOptions {
   issues?: Record<number, IssueMeta | 'error'>;
   /** getFileText fixtures by path; a missing path throws (404). */
   files?: Record<string, string>;
+  /** pullsTouchingPaths fixture by path; 'error' makes it throw. */
+  pathPulls?: Record<string, PathPull[]> | 'error';
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -136,6 +139,7 @@ export class MockGitHubClient implements GitHubClient {
   public openedPrs: OpenPrPayload[] = [];
   public committed: CommitFilesPayload[] = [];
   public createdComments: CreateReviewCommentInput[] = [];
+  public pathPullCalls: { repo: RepoRef; ref: string; paths: string[]; commitsPerPath: number }[] = [];
 
   constructor(private opts: MockGitHubOptions = {}) {}
 
@@ -246,6 +250,12 @@ export class MockGitHubClient implements GitHubClient {
     if (text === undefined) throw new Error('Not Found');
     if (text.length > maxBytes) throw new Error('file too large');
     return text;
+  }
+
+  async pullsTouchingPaths(repo: RepoRef, ref: string, paths: string[], commitsPerPath: number): Promise<Record<string, PathPull[]>> {
+    this.pathPullCalls.push({ repo, ref, paths, commitsPerPath });
+    if (this.opts.pathPulls === 'error') throw new Error('GitHub unavailable');
+    return this.opts.pathPulls ?? {};
   }
 
   async currentLogin(): Promise<string> {

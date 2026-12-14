@@ -9,3 +9,5 @@ Specs / acceptance criteria for the `client` package, one feature per file.
 - [conventions.md](conventions.md) — /conventions page: run/re-scan extraction, curate candidate cards, create a skill from accepted ones in a modal.
 - [intent.md](intent.md) — INTENT card on the PR Overview tab: scope lists, risk areas, re-detect, low-confidence / outdated indicators.
 - [smart-diff.md](smart-diff.md) — Files changed tab: files grouped by reviewer role (server-computed), Smart/Original toggle, findings overlay (counts, dots, severity bars, inline cards).
+- [pr-history.md](pr-history.md) — "Prior PRs touching these files" accordion under Blast radius on the PR Overview tab.
+- [blast-radius.md](blast-radius.md) — Blast radius card on the PR Overview tab: stats row, Tree/Graph toggle, `file:line` GitHub links, degraded note + Resync.

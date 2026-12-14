@@ -8,6 +8,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
+import type { BlastRadius } from "../types";
 import { queryKeys } from "./keys";
 
 /** Subset of the server's IndexState the badge + completion-poll need (kept
@@ -45,6 +46,17 @@ export function useResyncRepoIntel(repoId: string | null | undefined) {
     mutationFn: () => api.post<{ status: string }>(`/repos/${repoId}/resync`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.repoIntelState(repoId) });
+      // shortcut: resync is async, so the map may still be degraded right after; poll index-state if that matters.
+      qc.invalidateQueries({ queryKey: ["blast-radius"] });
     },
+  });
+}
+
+/** GET /pulls/:id/blast → blast-radius impact map for a PR. */
+export function useBlastRadius(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.blastRadius(prId as string),
+    queryFn: () => api.get<BlastRadius>(`/pulls/${prId}/blast`),
+    enabled: !!prId,
   });
 }

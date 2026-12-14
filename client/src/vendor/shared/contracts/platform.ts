@@ -181,6 +181,16 @@ export const PrMeta = z.object({
 });
 export type PrMeta = z.infer<typeof PrMeta>;
 
+// ---- PR lookup by repo full name + number (read-only; used by devdigest-mcp) ----
+export const PullLookup = z.object({
+  repo_id: z.string(),
+  pr_id: z.string(),
+  number: z.number().int(),
+  title: z.string(),
+  head_sha: z.string(),
+});
+export type PullLookup = z.infer<typeof PullLookup>;
+
 export const PrFile = z.object({
   path: z.string(),
   additions: z.number().int(),

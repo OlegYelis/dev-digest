@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 export const s = {
   topRow: {
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", // minmax(0): wide SVG graph must scroll, not widen its column
     gap: 16,
     alignItems: "start",
     marginBottom: 20,
