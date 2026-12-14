@@ -113,11 +113,11 @@ describe('filterCommands (AC-36, F5)', () => {
   const m = new Map([['', new Set(['dev', 'test'])], ['server', new Set(['dev', 'test'])]]);
   it('keeps collected-script commands only', () => {
     expect(filterCommands(['pnpm dev', 'pnpm start', 'pnpm dev; rm -rf ~', 'cd server && pnpm run test'], m)).toEqual([
-      'pnpm dev', 'cd server && pnpm run test',
+      'pnpm run dev', 'cd server && pnpm run test',
     ]);
   });
   it('drops hostile args and keeps plain flags', () => {
-    expect(filterCommands(['pnpm dev "x"', 'pnpm dev $(id)', 'pnpm dev (a)', 'pnpm dev # c', 'pnpm dev --port 3000', 'pnpm  dev'], m)).toEqual(['pnpm dev --port 3000']);
+    expect(filterCommands(['pnpm dev "x"', 'pnpm dev $(id)', 'pnpm dev (a)', 'pnpm dev # c', 'pnpm dev --port 3000', 'pnpm  dev'], m)).toEqual(['pnpm run dev --port 3000']);
   });
   it('hostile script names never match', () => {
     const h = new Map([['', new Set(['dev'])]]);

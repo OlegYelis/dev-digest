@@ -26,7 +26,14 @@ export function safeUrlTransform(url: string): string {
  * whatever context the model was tricked into writing into it. Images are
  * therefore rendered as inert text with their URL visible, never loaded.
  */
-export function Markdown({ children }: { children?: string | null }) {
+export function Markdown({
+  children,
+  allowLink,
+}: {
+  children?: string | null;
+  /** Optional post-parse guard: a link whose final href fails it renders as plain text. */
+  allowLink?: (href: string) => boolean;
+}) {
   if (!children) return null;
   return (
     <div className="dd-md" style={{ fontSize: "inherit", lineHeight: 1.55 }}>
@@ -57,7 +64,10 @@ export function Markdown({ children }: { children?: string | null }) {
               {children}
             </code>
           ),
-          a: ({ children, href }) => (
+          a: ({ children, href }) =>
+            allowLink && !(href && allowLink(href)) ? (
+              <span>{children}</span>
+            ) : (
             <a
               href={href || undefined}
               target="_blank"
@@ -66,7 +76,7 @@ export function Markdown({ children }: { children?: string | null }) {
             >
               {children}
             </a>
-          ),
+            ),
         }}
       >
         {children}

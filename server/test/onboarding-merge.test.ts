@@ -56,7 +56,7 @@ describe('mergeNarrative', () => {
   });
   it('local_run keeps only collected-script commands (AC-36)', () => {
     const out = mergeNarrative(sk, narr([sec('local_run', { commands: ['cd server && pnpm dev', 'pnpm start', 'pnpm dev; rm -rf ~'] })]), ctx);
-    expect(out[2]!.commands).toEqual(['cd server && pnpm dev']);
+    expect(out[2]!.commands).toEqual(['cd server && pnpm run dev']);
   });
   it('every command dropped -> commands [] and LLM body kept (no fallback by decision, F9)', () => {
     const out = mergeNarrative(sk, narr([sec('local_run', { commands: ['rm -rf /'] })]), ctx);

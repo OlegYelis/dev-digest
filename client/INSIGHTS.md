@@ -5,11 +5,13 @@ so the next agent/session doesn't relearn it. One line: `- YYYY-MM-DD — what �
 If Claude keeps getting it wrong anyway, promote it to `client/AGENTS.md`.
 
 ## What Works
+- 2026-12-14 — To assert "renders nothing after the query settles" without a fixed sleep, keep the QueryClient from the render helper and `await waitFor(() => { expect(fetchMock).toHaveBeenCalled(); expect(qc.isFetching()).toBe(0); })`; for mermaid-gated output await the mocked `parse` result (`mock.results.at(-1).value`) then `await act(async () => {})` (StartHereCallout.test.tsx, SectionCard.test.tsx).
 
 ## What Doesn't Work
 - 2026-12-13 — `direction: rtl` + `text-overflow: ellipsis` to clip a path from the start clipped both ends in Chrome — split the path into a shrinking folder span (ellipsis) and a `flex-shrink: 0` `file:line` span instead (…/BlastRadiusCard/_components/BlastTree › CallerPath)
 
 ## Codebase Patterns
+- 2026-12-14 — Untrusted LLM Markdown: don't regex-sanitise, gate anchors post-parse — kit `<Markdown allowLink={(href)=>…}>` renders a failing link as plain text, so entity/escaped/reference/GFM-bare-URL bypasses all collapse (SectionCard/helpers.ts › isRepoBlobLink).
 - 2026-12-13 — `BlastRadiusCard` takes optional `children`, rendered after a divider OUTSIDE the `data &&` block (visible while blast loads/errors); OverviewTab passes `<HistoryAccordion prId />` there, so the card stays unaware of history. History errors are shown inline by `ApiError.code` (`github_not_configured` → noToken), never toasted (…/BlastRadiusCard/BlastRadiusCard.tsx, …/HistoryAccordion).
 - 2026-12-13 — SUPERSEDES 2026-12-01 Overview entry — the right cell is now `BlastRadiusCard` (needs `prId, repoId, repoFullName, headSha`; `repoId` is for its Resync button → `useResyncRepoIntel`, which also invalidates `["blast-radius"]`). Heading text is `brief.block.blast`, the rest `blast.*`, so tests must provide both namespaces (_components/BlastRadiusCard/BlastRadiusCard.tsx).
 - 2026-12-02 — Smart Diff finding cards have their own `DiffFindingApi.showCards` flag, separate from GitHub `commenting.showComments` in the diff-viewer API; DiffTab drives both from one `showNotes` state (one "Hide comments & findings" button, changed 2026-12-04 after PR feedback — two buttons was noise). Keep the two flags in the viewer: Original order passes no `findingApi`, so only comments are counted there (_components/DiffTab/DiffTab.tsx, src/components/diff-viewer/findings.ts)

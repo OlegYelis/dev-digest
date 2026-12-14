@@ -55,7 +55,12 @@ export async function collectCheckoutFacts(
     packages,
     compose: paths.filter((x) => COMPOSE_RE.test(base(x))),
     hasEnvExample: paths.some((x) => base(x) === '.env.example'),
-    readme: readmeText === null ? null : readmeText.slice(0, CAPS.readme),
+    readme:
+      readmeText === null
+        ? null
+        : readmeText.length > CAPS.readme
+          ? `${readmeText.slice(0, CAPS.readme)}\n[readme truncated]`
+          : readmeText,
     walkTruncated,
   };
 }

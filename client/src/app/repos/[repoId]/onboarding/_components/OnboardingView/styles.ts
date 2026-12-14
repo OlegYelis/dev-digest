@@ -9,5 +9,7 @@ export const s = {
     alignItems: "start",
   } satisfies CSSProperties,
   main: { display: "flex", flexDirection: "column", gap: 24, minWidth: 0 } satisfies CSSProperties,
+  disabledCta: { display: "flex", justifyContent: "center" } satisfies CSSProperties,
+  notice: { margin: 0, fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
   center: { gridColumn: "1 / -1", padding: 24 } satisfies CSSProperties,
 } as const;

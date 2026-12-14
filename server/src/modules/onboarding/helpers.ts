@@ -1,7 +1,7 @@
 /** Pure onboarding logic: no I/O. Repo-derived text only ever leaves via `wrapUntrusted`. */
 import { z } from 'zod';
 import type { OnboardingFile, OnboardingSection, OnboardingSectionKind } from '@devdigest/shared';
-import { wrapUntrusted } from '@devdigest/reviewer-core';
+import { wrapUntrusted } from '../../platform/prompt.js';
 import {
   ARG_RE,
   CAPS,
@@ -169,8 +169,7 @@ function renderFacts(f: OnboardingFacts, readme: string | null, structure: Onboa
   );
 
   if (readme) {
-    const cut = readme.length > CAPS.readme ? `${readme.slice(0, CAPS.readme)}\n[readme truncated]` : readme;
-    blocks.push(`## README\n${wrapUntrusted('readme', cut)}`);
+    blocks.push(`## README\n${wrapUntrusted('readme', readme)}`);
   }
 
   const rp = f.readingPath.slice(0, CAPS.reading).map((r) => `${r.path} (top ${r.percentile === null ? '?' : 100 - r.percentile}%, imported by ${r.importers ?? '?'})`);
@@ -223,6 +222,9 @@ export const hasRunFacts = (f: Pick<OnboardingFacts, 'packages' | 'compose'>): b
   f.compose.length > 0 || f.packages.some((p) => p.scripts.length > 0);
 
 /** All five sections from facts only (AC-38). */
+/** Repo-derived path text goes into code spans: drop chars that can close the span or form links. */
+const inert = (x: string): string => x.replace(/[`\[\]()<>\r\n]/g, '');
+
 export function buildSkeleton(facts: OnboardingFacts, graph: GraphInfo): OnboardingSection[] {
   const base = (kind: OnboardingSectionKind, body: string): OnboardingSection => ({
     kind,
@@ -236,17 +238,17 @@ export function buildSkeleton(facts: OnboardingFacts, graph: GraphInfo): Onboard
   });
 
   const stackLines = [
-    `**Languages:** ${facts.extCounts.slice(0, 10).map(([e, n]) => `\`${e}\` ${n}`).join(', ') || 'none detected'}`,
+    `**Languages:** ${facts.extCounts.slice(0, 10).map(([e, n]) => `\`${inert(e)}\` ${n}`).join(', ') || 'none detected'}`,
     `**Frameworks:** ${facts.frameworks.join(', ') || 'none detected'}`,
   ];
-  const structLines = capList(facts.structure, CAPS.structure).items.map((s) => `- \`${s.dir}/\` — ${s.files} files`);
+  const structLines = capList(facts.structure, CAPS.structure).items.map((s) => `- \`${inert(s.dir)}/\` — ${s.files} files`);
   const architecture = base('architecture', [...stackLines, '', '**Top-level structure**', ...structLines].join('\n'));
 
   const run = hasRunFacts(facts);
   const localRun = base('local_run', NO_RUN_SCRIPTS);
   if (run) {
     const extras = [
-      ...facts.compose.map((c) => `- Compose file: \`${c}\``),
+      ...facts.compose.map((c) => `- Compose file: \`${inert(c)}\``),
       ...(facts.hasEnvExample ? ['- `.env.example` present'] : []),
     ];
     localRun.commands = runCommands(facts.packages);
@@ -263,29 +265,36 @@ export function buildSkeleton(facts: OnboardingFacts, graph: GraphInfo): Onboard
 }
 
 /**
- * Keep only commands of shape `[cd <dir> &&] <pm> [run] <script> [args…]` (F5). Tokenised on
- * single spaces and compared against Sets — no dynamic RegExp. `scriptsByDir` key '' = root.
+ * Keep only commands of shape `[cd <dir> &&] <pm> [run] <script> [args…]` (F5) and return them in
+ * canonical `[cd <dir> && ]<pm> run <script> [args]` form, so a PM built-in (`pnpm dlx x`) can never
+ * be emitted (AC-36). Tokenised on single spaces and compared against Sets — no dynamic RegExp.
+ * `scriptsByDir` key '' = root.
  */
 export function filterCommands(
   commands: string[],
   scriptsByDir: ReadonlyMap<string, ReadonlySet<string>>,
 ): string[] {
-  return commands.filter((cmd) => {
+  const out: string[] = [];
+  for (const cmd of commands) {
     const t = cmd.split(' ');
-    if (t.some((x) => x === '')) return false;
+    if (t.some((x) => x === '')) continue;
     let dir = '';
+    let prefix = '';
     if (t[0] === 'cd') {
       dir = t[1] ?? '';
-      if (!dir || !scriptsByDir.has(dir) || !ARG_RE.test(dir) || t[2] !== '&&') return false;
+      if (!dir || !scriptsByDir.has(dir) || !ARG_RE.test(dir) || t[2] !== '&&') continue;
+      prefix = `cd ${dir} && `;
       t.splice(0, 3);
     }
-    if (!PACKAGE_MANAGERS.has(t[0] ?? '')) return false;
-    t.shift();
+    const pm = t.shift() ?? '';
+    if (!PACKAGE_MANAGERS.has(pm)) continue;
     if (t[0] === 'run') t.shift();
     const script = t.shift();
-    if (!script || !SCRIPT_NAME_RE.test(script) || !scriptsByDir.get(dir)?.has(script)) return false;
-    return t.every((a) => ARG_RE.test(a));
-  });
+    if (!script || !SCRIPT_NAME_RE.test(script) || !scriptsByDir.get(dir)?.has(script)) continue;
+    if (!t.every((a) => ARG_RE.test(a))) continue;
+    out.push(`${prefix}${pm} run ${[script, ...t].join(' ')}`);
+  }
+  return out;
 }
 
 const ABSOLUTE_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
@@ -300,8 +309,13 @@ export function filterBodyLinks(body: string, fileSet: ReadonlySet<string>): str
     const path = (target.split('#')[0] ?? '').replace(/^\.\//, '');
     return fileSet.has(path);
   };
+  // link text: any chars incl. newlines, one level of nested [..]
+  const text = String.raw`((?:[^\[\]]|\[[^\[\]]*\])*)`;
   return body
-    .replace(/^\s{0,3}\[[^\]\n]+\]:[ \t]*\S+.*$/gm, '')
-    .replace(/!\[([^\]\n]*)\]\(([^)\s\n]*)[^)\n]*\)/g, (m, alt: string, url: string) => (keep(url) ? m : alt))
-    .replace(/(?<!!)\[([^\]\n]*)\]\(([^)\s\n]*)[^)\n]*\)/g, (m, text: string, url: string) => (keep(url) ? m : text));
+    .replace(/^\s{0,3}\[[^\]]*\]:\s*\S+[^\n]*$/gm, '') // reference definitions (URL may be on the next line)
+    .replace(/<(?:[a-z][a-z0-9+.-]*:|\/\/)[^\s>]*>/gi, '') // absolute autolinks
+    .replace(new RegExp(String.raw`!\[${text}\]\(\s*<?([^)\s>]*)[^)]*\)`, 'g'), (m, alt: string, url: string) => (keep(url) ? m : alt))
+    .replace(new RegExp(String.raw`(?<!!)\[${text}\]\(\s*<?([^)\s>]*)[^)]*\)`, 'g'), (m, t: string, url: string) => (keep(url) ? m : t))
+    // backstop for any shape the above missed: no `](target)` survives unless the target is a known file
+    .replace(/\]\s*\(\s*<?([^)\s>]*)[^)]*\)/g, (m, url: string) => (keep(url) ? m : ']'));
 }

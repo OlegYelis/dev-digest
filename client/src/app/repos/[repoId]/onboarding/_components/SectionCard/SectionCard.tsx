@@ -9,7 +9,7 @@ import { CommandList } from "./_components/CommandList";
 import { FileList } from "./_components/FileList";
 import { ReadingPath } from "./_components/ReadingPath";
 import { DEFAULT_ICON, KIND_ICON } from "./constants";
-import { linkifyBody, sectionDomId } from "./helpers";
+import { isRepoBlobLink, linkifyBody, sectionDomId } from "./helpers";
 import { s } from "./styles";
 
 export interface SectionCardProps {
@@ -50,7 +50,9 @@ export function SectionCard({ section, repoFullName, indexSha, hotnessAvailable 
           ) : (
             <>
               {kind === "reading_path" && !hotnessAvailable && <p style={s.muted}>{t("hotnessUnavailable")}</p>}
-              <Markdown>{linkifyBody(section.body, repoFullName, indexSha)}</Markdown>
+              <Markdown allowLink={(href) => isRepoBlobLink(href, repoFullName, indexSha)}>
+                {linkifyBody(section.body, repoFullName, indexSha)}
+              </Markdown>
               {kind === "architecture" && section.diagram && (
                 <div style={s.diagram}>
                   <MermaidDiagram chart={section.diagram} />

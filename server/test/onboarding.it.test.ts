@@ -176,7 +176,7 @@ d('Onboarding tour API (Testcontainers pg)', () => {
     expect(arch.body).toContain('ghost');
     expect(arch.body).not.toContain('src/ghost.ts');
     expect(arch.body).not.toContain('evil.example');
-    expect(section(body, 'local_run').commands).toEqual(['pnpm dev']);
+    expect(section(body, 'local_run').commands).toEqual(['pnpm run dev']);
     // the routes made it into the prompt as untrusted facts
     const user = req.messages.find((m) => m.role === 'user')!.content as string;
     expect(user).toContain('GET /health');
@@ -251,6 +251,20 @@ d('Onboarding tour API (Testcontainers pg)', () => {
     expect(body).toMatchObject({ status: 'full', index_reason: 'flag_off' });
     expect(section(body, 'reading_path')).toMatchObject({ unavailable: 'flag_off', files: [] });
     expect(section(body, 'critical_paths').unavailable).toBe('flag_off');
+  });
+
+  it('EC-14/EC-3: full index with only test files ranked → graph sections unavailable no_data, other sections still produced', async () => {
+    const { app, llm } = await makeApp();
+    const repoId = await mkRepo(clone, 'none');
+    await pg.handle.db.insert(t.repoIndexState).values({
+      repoId, lastIndexedSha: 'abc123', indexerVersion: 1, status: 'full', filesIndexed: 1, filesSkipped: 0,
+    });
+    await pg.handle.db.insert(t.fileRank).values({ repoId, filePath: 'src/x.test.ts', pagerank: 0.9, hotness: 0, rank: 0.9, percentile: 99 });
+    const body = (await gen(app, repoId)).json();
+    expect(llm.callCount).toBe(1);
+    expect(section(body, 'reading_path')).toMatchObject({ unavailable: 'no_data', files: [] });
+    expect(section(body, 'critical_paths')).toMatchObject({ unavailable: 'no_data', files: [] });
+    for (const kind of ['architecture', 'local_run', 'first_tasks']) expect(section(body, kind)).toBeTruthy();
   });
 
   it('AC-30: no API key → skeleton no_api_key, no model call', async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import onboarding from "../../../../../../../messages/en/onboarding.json";
 import type { OnboardingSection } from "@/lib/types";
@@ -42,9 +42,39 @@ describe("SectionCard", () => {
     await waitFor(() => expect(container.querySelector("[data-testid=diagram-svg]")).not.toBeNull());
   });
 
+  it.each([
+    "Read more at https://evil.example/login",
+    "Read more at www.evil.example",
+    "> [r]: https://evil.example\n\n[click][r]",
+    "- [r]: https://evil.example\n\n[click][r]",
+    "[a\\]b]: https://evil.example\n\n[x][a\\]b]",
+    "[a \\] b](https&#58;//evil.example)",
+    "[a [b [c]] d](https&#x3A;//evil.example)",
+    "[a \\] b](https\\://evil.example)",
+    "[x](https://evil.example)",
+  ])("AC-35 bypass %j renders no external anchor", (body) => {
+    const { container } = ui({ body });
+    // a mangled target may only ever resolve inside this repo at this sha on github.com
+    expect(container.querySelectorAll("a[href]:not([href^='https://github.com/acme/payments-api/blob/sha1/'])")).toHaveLength(0);
+  });
+
+  it("AC-45 a known-file link still renders as the blob link", () => {
+    ui({ body: "See [server](src/server.ts) and [x](https://evil.example)" });
+    expect(screen.getByRole("link", { name: "server" })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/payments-api/blob/sha1/src/server.ts",
+    );
+    expect(screen.queryByRole("link", { name: "x" })).toBeNull();
+  });
+
   it("AC-34 an invalid diagram is omitted and the text stays", async () => {
     const { container } = ui({ body: "Text stays", diagram: "graph ??" });
-    await new Promise((r) => setTimeout(r, 50));
+    // mermaid.parse is the gate: once it has rejected the source, nothing may render
+    const mermaid = (await import("mermaid")).default;
+    await waitFor(() => expect(mermaid.parse).toHaveBeenCalledWith("graph ??", expect.anything()));
+    const verdict = vi.mocked(mermaid.parse).mock.results.at(-1)!.value;
+    expect(await verdict).toBe(false);
+    await act(async () => {}); // let the component consume the verdict
     expect(container.querySelector("[data-testid=diagram-svg]")).toBeNull();
     expect(screen.getByText("Text stays")).toBeInTheDocument();
   });

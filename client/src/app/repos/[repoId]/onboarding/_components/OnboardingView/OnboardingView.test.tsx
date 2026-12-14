@@ -24,10 +24,16 @@ let tour: Record<string, unknown> | null;
 let tourStatus: number;
 let indexSha: string;
 let fetchMock: ReturnType<typeof vi.fn>;
+let errorBody: unknown;
+let genGate: Promise<void> | null;
+let genResult: Record<string, unknown> | null;
 
 beforeEach(() => {
   repo = { full_name: "acme/api", clone_path: "/c" };
   tourStatus = 200;
+  errorBody = {};
+  genGate = null;
+  genResult = null;
   indexSha = "aaaaaaa1";
   tour = {
     sections: KINDS.map(section), status: "full", reason: null, index_reason: null,
@@ -35,8 +41,14 @@ beforeEach(() => {
     generated_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
   };
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url.endsWith("/onboarding/generate")) return json(tour);
-    if (url.endsWith("/onboarding")) return tour ? json(tour, tourStatus) : json({ error: "nf" }, 404);
+    if (url.endsWith("/onboarding/generate")) {
+      await genGate;
+      return json(genResult ?? tour);
+    }
+    if (url.endsWith("/onboarding")) {
+      if (tourStatus >= 400) return json(errorBody, tourStatus);
+      return tour ? json(tour) : json({ error: "nf" }, 404);
+    }
     if (url.endsWith("/index-state")) return json({ status: "full", filesIndexed: 1, filesSkipped: 0, lastIndexedSha: indexSha, updatedAt: "" });
     void init;
     return new Response("nf", { status: 404 });
@@ -45,6 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -79,12 +92,12 @@ describe("OnboardingView", () => {
     expect(screen.getByText(/5-section guided tour/)).toBeTruthy();
   });
 
-  it("shows no-checkout instead of generate when the repo has no clone (AC-7)", async () => {
+  it("shows no-checkout with Generate disabled (not hidden) when the repo has no clone (AC-7)", async () => {
     tour = null;
     repo = { full_name: "acme/api", clone_path: null };
     renderView();
     expect(await screen.findByText("No checkout available")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Generate onboarding tour" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Generate onboarding tour" })).toBeDisabled();
   });
 
   it("shows an error state when the load fails (FM10)", async () => {
@@ -155,5 +168,77 @@ describe("OnboardingView", () => {
     fireEvent.click(item);
     expect(scroll).toHaveBeenCalled();
     expect(item.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("AC-8 first generation: the pending request shows 'Generating…' on a disabled button", async () => {
+    tour = null;
+    let release: () => void = () => {};
+    genGate = new Promise<void>((r) => (release = r));
+    genResult = { ...section("architecture"), sections: KINDS.map(section), status: "full", reason: null, index_reason: null, files_indexed: 1, files_skipped: 0, index_sha: "s", hotness_available: true, generated_at: "2026-01-01T00:00:00Z" };
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Generate onboarding tour" }));
+    const busy = await screen.findByRole("button", { name: /Generating…/ });
+    expect(busy).toBeDisabled();
+    release();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+  });
+
+  it("AC-8/14 regeneration: 'Regenerating…' disabled, old tour stays visible, then the new one replaces it", async () => {
+    let release: () => void = () => {};
+    genGate = new Promise<void>((r) => (release = r));
+    genResult = { ...tour!, files_indexed: 99 };
+    renderView();
+    expect(await screen.findByText(/index of 12,450 files/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Regenerate" }));
+    expect(await screen.findByRole("button", { name: /Regenerating…/ })).toBeDisabled();
+    expect(screen.getByText(/index of 12,450 files/)).toBeTruthy(); // previous tour still shown
+    release();
+    expect(await screen.findByText(/index of 99 files/)).toBeTruthy();
+  });
+
+  it("AC-10 load failure shows the title together with the server's error message", async () => {
+    tourStatus = 500;
+    errorBody = { error: { message: "database exploded" } };
+    renderView();
+    expect(await screen.findByText("Couldn’t load the onboarding tour")).toBeTruthy();
+    expect(screen.getByRole("alert")).toHaveTextContent("database exploded");
+  });
+
+  it("AC-7/EC-11 a stored tour with the clone gone: Regenerate disabled and the no-checkout state is visible", async () => {
+    repo = { full_name: "acme/api", clone_path: null };
+    renderView();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getByRole("button", { name: "Regenerate" })).toBeDisabled();
+    expect(screen.getByText(/not cloned yet or the clone failed/)).toBeTruthy();
+  });
+
+  it("AC-12 meta line shows the relative generation time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-01T12:00:00Z"));
+    tour = { ...tour!, generated_at: "2026-06-01T10:00:00Z" };
+    renderView();
+    expect(await screen.findByText(/last refreshed 2h ago/)).toBeTruthy();
+  });
+
+  it("AC-11 TOC lists the five section titles in tour order", async () => {
+    renderView();
+    const nav = await screen.findByRole("navigation", { name: "On this page" });
+    expect(Array.from(nav.querySelectorAll("button")).map((b) => b.textContent)).toEqual([
+      "Architecture overview", "Critical paths", "How to run locally", "Guided reading path", "First tasks",
+    ]);
+  });
+
+  it("AC-17 skeleton with an index reason names it", async () => {
+    tour = { ...tour!, status: "skeleton", reason: "index_unavailable", index_reason: "index_failed" };
+    renderView();
+    expect(await screen.findByText(/index unavailable: index_failed/)).toBeTruthy();
+  });
+
+  it("AC-6 the generate body names the five sections and not the old list", () => {
+    const body = onboarding.generate.body.toLowerCase();
+    for (const name of ["architecture overview", "critical paths", "how to run locally", "guided reading path", "first tasks"]) {
+      expect(body).toContain(name);
+    }
+    expect(body).not.toContain("conventions & gotchas");
   });
 });

@@ -78,4 +78,13 @@ describe('collectCheckoutFacts', () => {
     const prompt = buildFactsPrompt({ ...f, routes: [], readingPath: [], criticalPaths: [] });
     expect(prompt).toContain('walk capped');
   });
+
+  it('FM3/NFR-1: a README over 4,000 chars is cut to 4,000 and the prompt carries the truncated marker', async () => {
+    const root = await make('bigreadme', { 'README.md': 'x'.repeat(6000) });
+    const facts = await collectCheckoutFacts(root);
+    const prompt = buildFactsPrompt({ ...facts, routes: [], readingPath: [], criticalPaths: [] });
+    expect(prompt).toContain('x'.repeat(4000));
+    expect(prompt).not.toContain('x'.repeat(4001));
+    expect(prompt).toContain('[readme truncated]');
+  });
 });

@@ -5,7 +5,7 @@
 import React from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Skeleton, EmptyState, ErrorState } from "@devdigest/ui";
+import { Button, Skeleton, EmptyState, ErrorState } from "@devdigest/ui";
 import { AppShell } from "@/components/app-shell";
 import { RepoNotFound } from "@/components/repo-not-found";
 import { useGenerateOnboarding, useOnboarding } from "@/lib/hooks/onboarding";
@@ -47,12 +47,23 @@ export function OnboardingView() {
         </div>
       ) : tour.isError ? (
         <div style={s.center}>
-          <ErrorState body={t("loadError.title")} onRetry={() => tour.refetch()} />
+          <ErrorState
+            title={t("loadError.title")}
+            body={tour.error instanceof Error ? tour.error.message : t("unknownError")}
+            onRetry={() => tour.refetch()} />
         </div>
       ) : !data ? (
         <div style={s.center}>
           {noCheckout ? (
-            <EmptyState icon="GitBranch" title={t("noCheckout.title")} body={t("noCheckout.body")} />
+            <>
+              <EmptyState icon="GitBranch" title={t("noCheckout.title")} body={t("noCheckout.body")} />
+              {/* AC-7: Generate stays visible but disabled without a checkout */}
+              <div style={s.disabledCta}>
+                <Button icon="Plus" disabled>
+                  {t("generate.cta")}
+                </Button>
+              </div>
+            </>
           ) : (
             <EmptyState
               icon="Workflow"
@@ -74,7 +85,13 @@ export function OnboardingView() {
               currentSha={intel.data?.lastIndexedSha}
               regenerating={generate.isPending}
               onRegenerate={() => generate.mutate()}
+              regenerateDisabled={noCheckout}
             />
+            {noCheckout && (
+              <p role="note" style={s.notice}>
+                {t("noCheckout.body")}
+              </p>
+            )}
             {data.sections.map((section) => (
               <SectionCard
                 key={section.kind}

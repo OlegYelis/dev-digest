@@ -15,9 +15,11 @@ export interface TourHeaderProps {
   currentSha: string | undefined;
   regenerating: boolean;
   onRegenerate: () => void;
+  /** AC-7: no checkout → Regenerate can't work. */
+  regenerateDisabled?: boolean;
 }
 
-export function TourHeader({ tour, repoName, currentSha, regenerating, onRegenerate }: TourHeaderProps) {
+export function TourHeader({ tour, repoName, currentSha, regenerating, onRegenerate, regenerateDisabled }: TourHeaderProps) {
   const t = useTranslations("onboarding");
   const format = useFormatter();
   const [copied, setCopied] = React.useState(false);
@@ -62,7 +64,7 @@ export function TourHeader({ tour, repoName, currentSha, regenerating, onRegener
               {t("outOfDate", { generated: shortSha(tour.index_sha), current: shortSha(currentSha) })}
             </span>
           )}
-          <Button icon="RefreshCw" loading={regenerating} disabled={regenerating} onClick={onRegenerate}>
+          <Button icon="RefreshCw" loading={regenerating} disabled={regenerating || regenerateDisabled} onClick={onRegenerate}>
             {regenerating ? t("regenerating") : t("regenerate")}
           </Button>
           <Button icon="Link" onClick={share}>
