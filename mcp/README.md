@@ -9,8 +9,8 @@ findings, and fetch repo conventions. It is a thin client over the DevDigest API
 |---|---|
 | `list_agents` | agents (id, name, model, enabled) |
 | `run_agent_on_pr` | paid run; waits up to 110 s, else `{status:"running", run_id}` |
-| `get_findings` | latest review per agent, or one agent / `run_id` |
-| `get_conventions` | extracted repo conventions |
+| `get_findings` | latest review per agent, or one agent / `run_id`; `all_runs` for run history |
+| `get_conventions` | accepted repo conventions (`include_unaccepted` for all) |
 | `get_blast_radius` | impact map of a PR: changed symbols, callers, endpoints, crons |
 
 PRs/repos must already be imported in the DevDigest UI. Contracts: [specs/devdigest-mcp.md](specs/devdigest-mcp.md).

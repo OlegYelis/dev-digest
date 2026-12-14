@@ -133,6 +133,15 @@ describe('tools', () => {
     expect(j.reviews[0].findings.map((f: { id: string }) => f.id)).toEqual(['keep']);
     expect(j.reviews[0].findings[0].rationale).toBe('because');
   });
+  it('get_findings: all_runs returns history newest first, default keeps latest per agent', async () => {
+    const { call } = await start(world({ reviews: [
+      review({ id: 'old', created_at: '2026-01-01T00:00:00Z' }),
+      review({ id: 'new', created_at: '2026-02-01T00:00:00Z' }),
+    ] }));
+    expect(JSON.parse((await call('get_findings', base)).text).reviews).toHaveLength(1);
+    const h = JSON.parse((await call('get_findings', { ...base, all_runs: true })).text);
+    expect(h.reviews.map((r: { created_at: string }) => r.created_at)).toEqual(['2026-02-01T00:00:00Z', '2026-01-01T00:00:00Z']);
+  });
   it('get_findings: empty, unknown run, running run', async () => {
     let c = await start(world({ reviews: [] }));
     expect(JSON.parse((await c.call('get_findings', base)).text)).toMatchObject({ reviews: [], hint: expect.stringContaining('run_agent_on_pr') });
@@ -154,6 +163,19 @@ describe('tools', () => {
     expect(j.candidates[0]).not.toHaveProperty('evidence_snippet');
     const d = JSON.parse((await c.call('get_conventions', { repo: 'acme/app', response_format: 'detailed' })).text);
     expect(d.candidates[0].evidence_snippet).toBe('S');
+  });
+  it('get_conventions: only accepted by default, include_unaccepted returns all', async () => {
+    const cand = (id: string, accepted: boolean) => ({ id, rule: 'r', evidence_path: 'a.ts', evidence_snippet: 'S', confidence: 0.9, accepted });
+    const scan = (candidates: ReturnType<typeof cand>[]) => ({ scan: { candidates, sample_files: 1, scanned_at: '2026-01-01', status: 'idle', progress: null, error: null } });
+    let c = await start(world(scan([cand('yes', true), cand('no', false)])));
+    const ids = (j: { candidates: { id: string }[] }) => j.candidates.map((x) => x.id);
+    expect(ids(JSON.parse((await c.call('get_conventions', { repo: 'acme/app' })).text))).toEqual(['yes']);
+    expect(ids(JSON.parse((await c.call('get_conventions', { repo: 'acme/app', include_unaccepted: true })).text))).toEqual(['yes', 'no']);
+    await open!.close();
+    c = await start(world(scan([cand('no', false)])));
+    const none = JSON.parse((await c.call('get_conventions', { repo: 'acme/app' })).text);
+    expect(none.candidates).toEqual([]);
+    expect(none.hint).toMatch(/include_unaccepted/);
   });
   it('get_conventions unknown repo', async () => {
     const { call } = await start();

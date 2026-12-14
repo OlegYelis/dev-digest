@@ -13,6 +13,8 @@ import {
 import { RUNNING_HINT } from './run-agent.js';
 import { agent, pr, READ, repo, responseFormat } from './inputs.js';
 
+const MAX_RUNS = 20;
+
 export function registerGetFindings(server: McpServer, deps: Deps) {
   server.registerTool(
     'get_findings',
@@ -20,12 +22,16 @@ export function registerGetFindings(server: McpServer, deps: Deps) {
       title: 'Get DevDigest review findings',
       description:
         'Get the verdict and findings of completed DevDigest reviews for a pull request: latest review per agent, ' +
-        'or one agent / one run_id. Read-only; use after run_agent_on_pr.',
+        'or one agent / one run_id; all_runs returns the run history (newest first). Read-only; use after run_agent_on_pr.',
       inputSchema: z.object({
         repo,
         pr,
         agent: agent.optional(),
         run_id: z.string().uuid().optional().describe('run_id returned by run_agent_on_pr'),
+        all_runs: z
+          .boolean()
+          .default(false)
+          .describe(`Return every completed review run, newest first (max ${MAX_RUNS}), not just the latest per agent. Ignored with run_id`),
         min_severity: z
           .enum(['CRITICAL', 'WARNING', 'SUGGESTION'])
           .default('SUGGESTION')
@@ -39,7 +45,7 @@ export function registerGetFindings(server: McpServer, deps: Deps) {
       guard(deps, async () => {
         const { api } = deps;
         const signal = ctx.mcpReq.signal;
-        const { repo: fullName, pr: number, agent: agentId, run_id } = args;
+        const { repo: fullName, pr: number, agent: agentId, run_id, all_runs } = args;
 
         if (agentId && !(await api.agents(signal)).some((a) => a.id === agentId)) {
           throw new HintError(agentNotFound(agentId, 'Call list_agents.'));
@@ -59,8 +65,12 @@ export function registerGetFindings(server: McpServer, deps: Deps) {
         const all = await api.reviews(pull.pr_id, signal);
         let reviews: ReviewRecord[] = run_id
           ? realReviews(all).filter((r) => r.run_id === run_id)
-          : latestPerAgent(all);
+          : all_runs
+            ? realReviews(all)
+            : latestPerAgent(all);
         if (agentId) reviews = reviews.filter((r) => r.agent_id === agentId);
+        // shortcut: history capped at MAX_RUNS reviews, add paging if longer histories are needed
+        if (all_runs && !run_id) reviews = reviews.slice(0, MAX_RUNS);
 
         if (reviews.length === 0) {
           return ok({ reviews: [], hint: 'No completed review yet. Call run_agent_on_pr.' });
