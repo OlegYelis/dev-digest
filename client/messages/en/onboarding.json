@@ -26,7 +26,7 @@
   "copied": "Link copied",
   "toc": "On this page",
   "status": {
-    "partial": "Partial index: {indexed} indexed, {skipped} skipped",
+    "partial": "Partial index: {indexed, number} indexed, {skipped, number} skipped",
     "skeleton": {
       "index_unavailable": "Basic tour: index unavailable: {reason}",
       "no_api_key": "Basic tour: no API key is configured, so no AI narrative was written",
@@ -34,9 +34,9 @@
     }
   },
   "outOfDate": "out of date — generated for {generated}, index now at {current}",
-  "hotnessUnavailable": "Hotness data is unavailable, so the order uses rank only.",
+  "hotnessUnavailable": "hotness unavailable: shallow clone",
   "indexUnavailable": "Index unavailable: this section needs the repo index.",
-  "readingMeta": "top {percent}% · imported by {count} files",
+  "readingMeta": "top {percent}% · imported by {count, number} files",
   "open": "Open",
   "copyCommand": "Copy command",
   "collapse": "Collapse section",

@@ -6,7 +6,7 @@ import { OnboardingNarrative, type OnboardingFacts } from '../src/modules/onboar
 const facts: OnboardingFacts = {
   extCounts: [], frameworks: [], structure: [],
   packages: [{ dir: 'server', pm: 'pnpm', scripts: [{ name: 'dev', cmd: '' }, { name: 'test', cmd: '' }] }],
-  compose: [], hasEnvExample: false, readme: null, routes: [],
+  compose: [], hasEnvExample: false, readmes: [], readme: null, routes: [],
   readingPath: [{ path: 'a.ts', note: null, percentile: 90, importers: 2 }, { path: 'b.ts', note: null, percentile: 80, importers: 1 }],
   criticalPaths: ['a.ts', 'b.ts'], walkTruncated: false,
 };

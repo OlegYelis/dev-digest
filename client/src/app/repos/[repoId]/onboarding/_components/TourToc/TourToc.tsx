@@ -10,10 +10,12 @@ export function TourToc({ kinds }: { kinds: string[] }) {
   const t = useTranslations("onboarding");
   const [active, setActive] = React.useState<string | undefined>(kinds[0]);
   const key = kinds.join("|");
+  const keyRef = React.useRef(kinds);
+  keyRef.current = kinds;
 
   React.useEffect(() => {
     if (typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") return;
-    const byId = new Map(kinds.map((k) => [sectionDomId(k), k]));
+    const byId = new Map(keyRef.current.map((k) => [sectionDomId(k), k]));
     const io = new window.IntersectionObserver(
       (entries) => {
         const hit = entries.find((e) => e.isIntersecting && byId.has(e.target.id));
@@ -26,7 +28,6 @@ export function TourToc({ kinds }: { kinds: string[] }) {
       if (el) io.observe(el);
     }
     return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `kinds`
   }, [key]);
 
   return (

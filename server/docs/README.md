@@ -6,6 +6,7 @@ Added a doc → add a row: `| file | about | read when |`.
 | file | about | read when |
 |---|---|---|
 | [project-context.md](./project-context.md) | Project Context: run-time injection flow, caps, local-edit model | touching attached docs, the `## Project context` prompt section or `specs_read`/`specs_missing` |
+| [onboarding.md](./onboarding.md) | Onboarding Generator: facts → reading path → one LLM call, skeleton fallback, caps, security filters | touching `modules/onboarding`, tour statuses or the repo-intel reading-path reads |
 
 ## Related deep-dives elsewhere
 - repo-intel indexer (pipeline, `repoIntel.*` facade) → [../src/modules/repo-intel/README.md](../src/modules/repo-intel/README.md)

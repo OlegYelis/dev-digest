@@ -12,7 +12,7 @@ import { detectFrameworks, extensionCounts, parsePackageJson, pmFor, topLevelStr
 /** Checkout-derived part of the facts (routes / ranks come from the index, later). */
 export type CheckoutFacts = Pick<
   OnboardingFacts,
-  'extCounts' | 'frameworks' | 'structure' | 'packages' | 'compose' | 'hasEnvExample' | 'readme' | 'walkTruncated'
+  'extCounts' | 'frameworks' | 'structure' | 'packages' | 'compose' | 'hasEnvExample' | 'readmes' | 'readme' | 'walkTruncated'
 > & { fileSet: Set<string> };
 
 /** One capped, sorted walk of the clone, then a few contained reads. Never throws on bad repo content. */
@@ -47,6 +47,9 @@ export async function collectCheckoutFacts(
   const readmePath = paths.find((x) => !x.includes('/') && /^readme(\.|$)/i.test(x));
   const readmeText = readmePath ? await readContainedFile(clonePath, readmePath) : null;
 
+  const pkgDirs = new Set(packages.map((x) => x.dir));
+  const readmes = paths.filter((x) => /^readme(\.|$)/i.test(base(x)) && pkgDirs.has(x.includes('/') ? x.slice(0, x.lastIndexOf('/')) : ''));
+
   return {
     fileSet,
     extCounts: extensionCounts(paths),
@@ -55,6 +58,7 @@ export async function collectCheckoutFacts(
     packages,
     compose: paths.filter((x) => COMPOSE_RE.test(base(x))),
     hasEnvExample: paths.some((x) => base(x) === '.env.example'),
+    readmes: [...new Set(readmes.concat(readmePath ? [readmePath] : []))],
     readme:
       readmeText === null
         ? null

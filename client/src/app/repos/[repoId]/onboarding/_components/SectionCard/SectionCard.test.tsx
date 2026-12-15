@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import onboarding from "../../../../../../../messages/en/onboarding.json";
 import type { OnboardingSection } from "@/lib/types";
@@ -96,6 +96,26 @@ describe("SectionCard", () => {
     expect(screen.queryByText(/— null/)).toBeNull();
   });
 
+  it("AC-41 4 files: 4 rows each with file icon, monospace path, '— description' when present, and an Open button", () => {
+    ui({
+      kind: "critical_paths",
+      files: ["a", "b", "c", "d"].map((x, i) => ({
+        path: `src/${x}.ts`, note: i === 3 ? null : `note ${x}`, percentile: null, importers: null,
+      })),
+    });
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
+    rows.forEach((row, i) => {
+      const path = within(row).getByText(`src/${"abcd"[i]}.ts`);
+      expect(path.className).toContain("mono");
+      expect(row.querySelector("svg")).not.toBeNull(); // file icon
+      expect(within(row).getByRole("link", { name: /Open/ })).toBeInTheDocument();
+    });
+    expect(rows[0]).toHaveTextContent("src/a.ts — note a");
+    // skeleton row without description shows the path only
+    expect(rows[3]).toHaveTextContent(/^src\/d\.tsOpen$/);
+  });
+
   it("AC-43 / NFR-6 local run: numbered rows; copy copies exactly that command", () => {
     ui({ kind: "local_run", commands: ["pnpm dev", "pnpm test", "pnpm build"] });
     expect(screen.getByText("2")).toBeInTheDocument();
@@ -111,10 +131,11 @@ describe("SectionCard", () => {
 
   it("AC-18 hotness note shown only when hotness is unavailable", () => {
     const { unmount } = ui({ kind: "reading_path" }, false);
-    expect(screen.getByText(onboarding.hotnessUnavailable)).toBeInTheDocument();
+    // literal text from AC-18, not the i18n key
+    expect(screen.getByText("hotness unavailable: shallow clone")).toBeInTheDocument();
     unmount();
     ui({ kind: "reading_path" }, true);
-    expect(screen.queryByText(onboarding.hotnessUnavailable)).toBeNull();
+    expect(screen.queryByText("hotness unavailable: shallow clone")).toBeNull();
   });
 
   it("AC-45 first tasks renders a list with links as Markdown", () => {

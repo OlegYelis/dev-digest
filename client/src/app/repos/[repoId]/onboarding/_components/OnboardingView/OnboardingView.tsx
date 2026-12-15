@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Button, Skeleton, EmptyState, ErrorState } from "@devdigest/ui";
 import { AppShell } from "@/components/app-shell";
 import { RepoNotFound } from "@/components/repo-not-found";
+import { ApiError } from "@/lib/api";
 import { useGenerateOnboarding, useOnboarding } from "@/lib/hooks/onboarding";
 import { useRepoIntelStatus } from "@/lib/hooks/repo-intel";
 import { useActiveRepo, useRepoNotFound } from "@/lib/repo-context";
@@ -27,6 +28,7 @@ export function OnboardingView() {
   const generate = useGenerateOnboarding(id);
 
   const fullName = activeRepo?.full_name ?? repoId;
+  const repoName = activeRepo?.name ?? fullName.split("/").pop() ?? fullName;
   const crumb = [{ label: fullName, mono: true }, { label: t("title") }];
   if (repoNotFound) {
     return (
@@ -37,7 +39,10 @@ export function OnboardingView() {
   }
 
   const data = tour.data;
-  const noCheckout = !!activeRepo && !activeRepo.clone_path;
+  // AC-7/EC-11: clone_path unset, or the server says the directory is gone (409 no_checkout)
+  const noCheckout =
+    (!!activeRepo && !activeRepo.clone_path) ||
+    (generate.error instanceof ApiError && generate.error.code === "no_checkout");
 
   return (
     <AppShell crumb={crumb}>
@@ -81,7 +86,7 @@ export function OnboardingView() {
           <div style={s.main}>
             <TourHeader
               tour={data}
-              repoName={fullName}
+              repoName={repoName}
               currentSha={intel.data?.lastIndexedSha}
               regenerating={generate.isPending}
               onRegenerate={() => generate.mutate()}

@@ -83,6 +83,8 @@ export interface OnboardingFacts {
   packages: PackageFacts[];
   compose: string[];
   hasEnvExample: boolean;
+  /** AC-20: README* paths at the root or a package root (presence). */
+  readmes: string[];
   readme: string | null;
   routes: { file: string; endpoint: string }[];
   readingPath: OnboardingFile[];

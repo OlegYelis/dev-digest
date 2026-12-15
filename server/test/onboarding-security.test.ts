@@ -25,7 +25,7 @@ describe('buildSkeleton: repo path text is inert', () => {
     const f: OnboardingFacts = {
       extCounts: [], frameworks: [], structure: [{ dir: 'a`[x](https://evil.example)', files: 1 }],
       packages: [{ dir: '', pm: 'pnpm', scripts: [{ name: 'dev', cmd: 'x' }] }],
-      compose: ['x`[pwn](https:/evil.example)`/compose.yml'], hasEnvExample: false, readme: null, routes: [],
+      compose: ['x`[pwn](https:/evil.example)`/compose.yml'], hasEnvExample: false, readmes: [], readme: null, routes: [],
       readingPath: [], criticalPaths: [], walkTruncated: false,
     } as unknown as OnboardingFacts;
     const bodies = buildSkeleton(f, { usable: false, reason: 'flag_off' }).map((s) => s.body).join('\n');
@@ -50,7 +50,7 @@ describe('filterCommands: canonical `<pm> run <script>` (AC-36)', () => {
 describe('S1: newline in a repo path cannot start a new Markdown line', () => {
   it('strips \\r and \\n from structure dirs', () => {
     const f = {
-      extCounts: [], frameworks: [], compose: [], hasEnvExample: false, packages: [], criticalPaths: [], readingPath: [],
+      extCounts: [], frameworks: [], compose: [], hasEnvExample: false, readmes: [], packages: [], criticalPaths: [], readingPath: [],
       structure: [{ dir: 'a\n\nhttps://evil.example/x\r\nb', files: 1 }],
     } as unknown as OnboardingFacts;
     const arch = buildSkeleton(f, { usable: false, reason: 'flag_off' })[0]!.body;

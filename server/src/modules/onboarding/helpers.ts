@@ -160,6 +160,7 @@ function renderFacts(f: OnboardingFacts, readme: string | null, structure: Onboa
     ...(sc.truncated ? [marker(sc.total)] : []),
     `compose files: ${f.compose.join(', ') || 'none'}`,
     `.env.example: ${f.hasEnvExample ? 'present' : 'absent'}`,
+    `README files: ${f.readmes.join(', ') || 'none'}`,
   ];
   blocks.push(`## Run scripts\n${wrapUntrusted('scripts', runLines.join('\n'))}`);
 

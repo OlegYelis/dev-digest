@@ -44,6 +44,7 @@ describe('collectCheckoutFacts', () => {
     expect(f.compose).toEqual(['docker-compose.yml']);
     expect(f.hasEnvExample).toBe(true);
     expect(f.readme).toBe('hello');
+    expect(f.readmes).toEqual(['README.md']);
     expect(f.structure).toEqual([{ dir: 'api', files: 1 }, { dir: 'src', files: 1 }]);
     expect(f.fileSet.has('dist/x.js')).toBe(false);
     expect(f.fileSet.has('.next/y.js')).toBe(false);
@@ -55,6 +56,17 @@ describe('collectCheckoutFacts', () => {
     expect(f.packages).toEqual([]);
     expect(f.compose).toEqual([]);
     expect(f.readme).toBeNull();
+  });
+
+  it('detects README* at a package root but not in a plain subdirectory (AC-20)', async () => {
+    const f = await collectCheckoutFacts(
+      await make('readmes', {
+        'server/package.json': JSON.stringify({ scripts: { dev: 'x' } }),
+        'server/README.md': 'srv',
+        'docs/README.md': 'docs',
+      }),
+    );
+    expect(f.readmes).toEqual(['server/README.md']);
   });
 
   it('skips a malformed package.json (FM2)', async () => {

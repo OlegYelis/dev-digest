@@ -6,13 +6,19 @@ import onboarding from "../../../../../../../messages/en/onboarding.json";
 import common from "../../../../../../../messages/en/common.json";
 import { OnboardingView } from "./OnboardingView";
 
-let repo: { full_name: string; clone_path: string | null };
+let repo: { name: string; full_name: string; clone_path: string | null };
 vi.mock("next/navigation", () => ({ useParams: () => ({ repoId: "r1" }) }));
 vi.mock("@/lib/repo-context", () => ({
   useActiveRepo: () => ({ activeRepo: repo }),
   useRepoNotFound: () => false,
 }));
-vi.mock("@/components/app-shell", () => ({ AppShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+let crumb: { label: string; mono?: boolean }[] | undefined;
+vi.mock("@/components/app-shell", () => ({
+  AppShell: ({ children, crumb: c }: { children: React.ReactNode; crumb?: { label: string; mono?: boolean }[] }) => {
+    crumb = c;
+    return <div>{children}</div>;
+  },
+}));
 vi.mock("@/components/mermaid-diagram", () => ({ MermaidDiagram: () => <div /> }));
 
 const json = (b: unknown, status = 200) =>
@@ -27,13 +33,15 @@ let fetchMock: ReturnType<typeof vi.fn>;
 let errorBody: unknown;
 let genGate: Promise<void> | null;
 let genResult: Record<string, unknown> | null;
+let genStatus: number;
 
 beforeEach(() => {
-  repo = { full_name: "acme/api", clone_path: "/c" };
+  repo = { name: "api", full_name: "acme/api", clone_path: "/c" };
   tourStatus = 200;
   errorBody = {};
   genGate = null;
   genResult = null;
+  genStatus = 200;
   indexSha = "aaaaaaa1";
   tour = {
     sections: KINDS.map(section), status: "full", reason: null, index_reason: null,
@@ -43,7 +51,7 @@ beforeEach(() => {
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/onboarding/generate")) {
       await genGate;
-      return json(genResult ?? tour);
+      return json(genResult ?? tour, genStatus);
     }
     if (url.endsWith("/onboarding")) {
       if (tourStatus >= 400) return json(errorBody, tourStatus);
@@ -75,7 +83,7 @@ function renderView() {
 describe("OnboardingView", () => {
   it("renders heading, formatted meta, five TOC items and five cards (AC-4, 11, 12)", async () => {
     renderView();
-    expect(await screen.findByRole("heading", { level: 1, name: /Onboarding for acme\/api/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Onboarding for api" })).toBeTruthy();
     expect(screen.getByText(/index of 12,450 files/)).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "On this page" });
     expect(nav.querySelectorAll("button")).toHaveLength(5);
@@ -94,10 +102,19 @@ describe("OnboardingView", () => {
 
   it("shows no-checkout with Generate disabled (not hidden) when the repo has no clone (AC-7)", async () => {
     tour = null;
-    repo = { full_name: "acme/api", clone_path: null };
+    repo = { name: "api", full_name: "acme/api", clone_path: null };
     renderView();
     expect(await screen.findByText("No checkout available")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Generate onboarding tour" })).toBeDisabled();
+  });
+
+  it("a 409 no_checkout on Regenerate shows the no-checkout note and disables Regenerate (AC-7, EC-11)", async () => {
+    genStatus = 409;
+    genResult = { error: { code: "no_checkout", message: "Repo has no checkout on disk" } };
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Regenerate" }));
+    expect(await screen.findByRole("note")).toHaveTextContent("not cloned yet or the clone failed");
+    expect(screen.getByRole("button", { name: "Regenerate" })).toBeDisabled();
   });
 
   it("shows an error state when the load fails (FM10)", async () => {
@@ -123,9 +140,9 @@ describe("OnboardingView", () => {
   });
 
   it("shows the partial and skeleton lines (AC-16, 17)", async () => {
-    tour = { ...tour!, status: "partial", files_indexed: 9, files_skipped: 3 };
+    tour = { ...tour!, status: "partial", files_indexed: 5000, files_skipped: 7450 };
     const { unmount } = renderView();
-    expect(await screen.findByText("Partial index: 9 indexed, 3 skipped")).toBeTruthy();
+    expect(await screen.findByText("Partial index: 5,000 indexed, 7,450 skipped")).toBeTruthy();
     unmount();
     tour = { ...tour!, status: "skeleton", reason: "no_api_key" };
     renderView();
@@ -205,7 +222,7 @@ describe("OnboardingView", () => {
   });
 
   it("AC-7/EC-11 a stored tour with the clone gone: Regenerate disabled and the no-checkout state is visible", async () => {
-    repo = { full_name: "acme/api", clone_path: null };
+    repo = { name: "api", full_name: "acme/api", clone_path: null };
     renderView();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.getByRole("button", { name: "Regenerate" })).toBeDisabled();
@@ -240,5 +257,37 @@ describe("OnboardingView", () => {
       expect(body).toContain(name);
     }
     expect(body).not.toContain("conventions & gotchas");
+  });
+
+  it("AC-4 repo acme/payments-api: breadcrumb 'acme/payments-api › Onboarding Tour', heading 'Onboarding for payments-api' with the name in monospace", async () => {
+    repo = { name: "payments-api", full_name: "acme/payments-api", clone_path: "/c" };
+    renderView();
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent(/^Onboarding for payments-api$/);
+    expect(screen.getByText("payments-api").style.fontFamily).toContain("mono");
+    // AppShell renders the crumb items joined by "›"; the view must hand it exactly these two labels
+    expect(crumb?.map((c) => c.label)).toEqual(["acme/payments-api", "Onboarding Tour"]);
+  });
+
+  it("AC-7 empty state: 409 no_checkout on Generate (clone dir gone, clone_path set) shows no-checkout with Generate disabled", async () => {
+    tour = null;
+    genStatus = 409;
+    genResult = { error: { code: "no_checkout", message: "Repo has no checkout on disk" } };
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Generate onboarding tour" }));
+    expect(await screen.findByText("No checkout available")).toBeTruthy();
+    expect(screen.getByText(/not cloned yet or the clone failed/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Generate onboarding tour" })).toBeDisabled();
+  });
+
+  it("AC-11 clicking 'First tasks' in the TOC scrolls to the First tasks card only", async () => {
+    renderView();
+    const item = await screen.findByRole("button", { name: "First tasks" });
+    const scrolled: string[] = [];
+    for (const k of KINDS) {
+      document.getElementById(`onboarding-section-${k}`)!.scrollIntoView = () => void scrolled.push(k);
+    }
+    fireEvent.click(item);
+    expect(scrolled).toEqual(["first_tasks"]);
   });
 });

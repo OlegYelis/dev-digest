@@ -81,12 +81,17 @@ flowchart TB
   subgraph Context["Project Context"]
     context["context<br/>/repos/:repoId/context · /context/reindex · /context/doc (GET|PUT|DELETE)<br/>/agents/:id/context · /skills/:id/context (GET|PUT)"]
   end
+  subgraph Onb["Onboarding"]
+    onboarding["onboarding<br/>/repos/:repoId/onboarding (GET) · /onboarding/generate (POST; 404 · 409 no_checkout|in_progress)"]
+  end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
     workspace["workspace<br/>/workspace"]
   end
   HEALTH["/health (liveness) · /health/ready (DB ping → 200/503)"]
 ```
+
+Onboarding Generator deep-dive: [docs/onboarding.md](docs/onboarding.md).
 
 ## Environment
 

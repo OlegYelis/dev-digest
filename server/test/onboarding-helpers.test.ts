@@ -8,7 +8,7 @@ import type { OnboardingFacts } from '../src/modules/onboarding/constants.js';
 const facts = (over: Partial<OnboardingFacts> = {}): OnboardingFacts => ({
   extCounts: [['.ts', 3]], frameworks: ['fastify'], structure: [{ dir: 'server', files: 3 }],
   packages: [{ dir: 'server', pm: 'pnpm', scripts: [{ name: 'dev', cmd: 'tsx' }, { name: 'test', cmd: 'vitest' }] }],
-  compose: ['docker-compose.yml'], hasEnvExample: true, readme: 'hello', routes: [], readingPath: [],
+  compose: ['docker-compose.yml'], hasEnvExample: true, readmes: [], readme: 'hello', routes: [], readingPath: [],
   criticalPaths: [], walkTruncated: false, ...over,
 });
 const graph = { usable: false, reason: 'flag_off' };
