@@ -48,6 +48,8 @@ describe("SectionCard", () => {
     fireEvent.click(open);
     const dialog = screen.getByRole("dialog");
     await waitFor(() => expect(dialog.querySelector("[data-testid=diagram-svg]")).not.toBeNull());
+    // the modal copy is scaled to the modal width, not capped at mermaid's natural size
+    expect((dialog.querySelector("[data-testid=diagram-svg]") as SVGElement).style.width).toBe("100%");
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(container.querySelectorAll("[data-testid=diagram-svg]")).toHaveLength(1);

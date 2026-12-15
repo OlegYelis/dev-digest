@@ -23,8 +23,11 @@ export function MermaidDiagram({
   chart,
   onOpen,
   openLabel,
+  fit,
 }: {
   chart: string;
+  /** Scale the SVG to the container width (mermaid caps it at its natural size). */
+  fit?: boolean;
   /** Makes the rendered diagram a button (e.g. open a larger view). */
   onOpen?: () => void;
   openLabel?: string;
@@ -53,7 +56,11 @@ export function MermaidDiagram({
         }
         const { svg } = await mermaid.render(`dd-mermaid-${seq++}`, src);
         if (cancelled) return;
-        if (ref.current) ref.current.innerHTML = svg;
+        if (ref.current) {
+          ref.current.innerHTML = svg;
+          const el = ref.current.querySelector("svg");
+          if (fit && el) Object.assign(el.style, { maxWidth: "none", width: "100%", height: "auto" });
+        }
         setState("ok");
       } catch {
         if (!cancelled) setState("invalid");
@@ -62,7 +69,7 @@ export function MermaidDiagram({
     return () => {
       cancelled = true;
     };
-  }, [chart]);
+  }, [chart, fit]);
 
   // Not a (valid) diagram → render nothing rather than a broken box.
   if (state === "invalid") return null;

@@ -32,7 +32,7 @@ export function SectionCard({ section, repoFullName, indexSha, hotnessAvailable 
       {zoomed && section.diagram && (
         <Modal width={1200} title={title} onClose={() => setZoomed(false)}>
           <div style={s.diagramZoom}>
-            <MermaidDiagram chart={section.diagram} />
+            <MermaidDiagram chart={section.diagram} fit />
           </div>
         </Modal>
       )}
