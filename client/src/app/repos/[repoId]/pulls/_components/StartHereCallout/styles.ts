@@ -5,7 +5,7 @@ export const s = {
     display: "flex",
     alignItems: "center",
     gap: 6,
-    marginBottom: 14,
+    padding: "0 32px",
     fontSize: 13,
     color: "var(--text-muted)",
   } satisfies CSSProperties,
