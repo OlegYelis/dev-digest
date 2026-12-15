@@ -2,10 +2,11 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Icon, Markdown, Modal } from "@devdigest/ui";
+import { Icon, Markdown } from "@devdigest/ui";
 import { MermaidDiagram } from "@/components/mermaid-diagram";
 import type { OnboardingSection } from "@/lib/types";
 import { CommandList } from "./_components/CommandList";
+import { DiagramModal } from "./_components/DiagramModal";
 import { FileList } from "./_components/FileList";
 import { ReadingPath } from "./_components/ReadingPath";
 import { DEFAULT_ICON, KIND_ICON } from "./constants";
@@ -30,11 +31,7 @@ export function SectionCard({ section, repoFullName, indexSha, hotnessAvailable 
   return (
     <section id={sectionDomId(kind)} style={s.card} aria-label={title}>
       {zoomed && section.diagram && (
-        <Modal width={1200} title={title} onClose={() => setZoomed(false)}>
-          <div style={s.diagramZoom}>
-            <MermaidDiagram chart={section.diagram} fit />
-          </div>
-        </Modal>
+        <DiagramModal title={title} chart={section.diagram} onClose={() => setZoomed(false)} />
       )}
       <div style={s.header}>
         <span style={s.tile} aria-hidden>

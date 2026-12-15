@@ -55,6 +55,24 @@ describe("SectionCard", () => {
     expect(container.querySelectorAll("[data-testid=diagram-svg]")).toHaveLength(1);
   });
 
+  it("zoom buttons in the diagram modal enlarge, shrink and reset the diagram", async () => {
+    ui({ diagram: "graph TD; A-->B" });
+    fireEvent.click(await screen.findByRole("button", { name: "Open diagram in a larger view" }));
+    const dialog = screen.getByRole("dialog");
+    const zoomed = () =>
+      (dialog.querySelector("[data-testid=diagram-svg]")!.closest("div")!.parentElement as HTMLElement).style.width;
+    await waitFor(() => expect(dialog.querySelector("[data-testid=diagram-svg]")).not.toBeNull());
+    expect(zoomed()).toBe("100%");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Zoom in" }));
+    expect(zoomed()).toBe("150%");
+    expect(within(dialog).getByRole("button", { name: "Reset zoom" })).toHaveTextContent("150%");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Zoom out" }));
+    expect(zoomed()).toBe("125%");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reset zoom" }));
+    expect(zoomed()).toBe("100%");
+  });
+
   it("an invalid diagram leaves no open-diagram button", async () => {
     ui({ body: "Text stays", diagram: "graph ??" });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Open diagram in a larger view" })).toBeNull());

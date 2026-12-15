@@ -32,5 +32,4 @@ export const s = {
   body: { marginTop: 16, fontSize: 14, color: "var(--text-secondary)" } satisfies CSSProperties,
   muted: { margin: "0 0 12px", fontSize: 12.5, color: "var(--text-muted)" } satisfies CSSProperties,
   diagram: { marginTop: 12 } satisfies CSSProperties,
-  diagramZoom: { padding: 24 } satisfies CSSProperties,
 } as const;
