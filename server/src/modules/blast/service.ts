@@ -1,12 +1,12 @@
 import { BlastRadius } from '@devdigest/shared';
-import type { Container } from '../../platform/container.js';
+import type { BlastReader, BlastRepoIntel } from './types.js';
 import { NotFoundError } from '../../platform/errors.js';
 import { BlastRepository } from './repository.js';
 import { toBlastRadius } from './helpers.js';
 
-export class BlastService {
+export class BlastService implements BlastReader {
   private repo: BlastRepository;
-  constructor(private container: Container) {
+  constructor(private container: { db: ConstructorParameters<typeof BlastRepository>[0]; repoIntel: BlastRepoIntel }) {
     this.repo = new BlastRepository(container.db);
   }
 

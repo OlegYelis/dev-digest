@@ -11,6 +11,8 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-12-15 — SUPERSEDES 2026-12-15 brief ranges entry — `hunkRanges` now walks hunk bodies for exact added lines (merged ranges; deletion-only anchors on the preceding new-side line, min 1) because header ranges included ~3 context lines and risk refs were whole hunks; still only numbers reach the prompt (src/modules/brief/helpers.ts › hunkRanges)
+- 2026-12-15 — Brief `line` needs line info in the prompt or the model returns line 1: `fileRows` derives changed new-side ranges from `@@` headers only (the patch body is never copied out) and `filterOutput` snaps off-range lines/ref suffixes to the nearest changed line; files without ranges stay as is (src/modules/brief/helpers.ts › hunkRanges, snapLine, filterOutput)
 - 2026-12-14 — Services can't `import type { FastifyBaseLogger } from 'fastify'`: dependency-cruiser `application-no-infra` flags even type imports. Declare a local `{ warn(obj, msg) }` logger interface and pass `req.log` from the route (modules/onboarding/service.ts › Logger).
 - 2026-12-14 — `completeStructured`'s `schema: ZodType<T>` infers T from the schema's input type, so `.default([])` fields come back optional; re-`parse(res.data)` with the schema to get output types (modules/onboarding/service.ts › narrate).
 - 2026-12-14 — With the postgres-js driver, `db.execute(sql…)` returns an array, not `{ rows }`; count rows with a drizzle `select` in it-tests (test/onboarding.it.test.ts › rows).
@@ -38,6 +40,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 - 2026-11-22 — New fields on `RunStats` must be `.nullish()` — traces are stored as one jsonb doc, so rows written before the field existed lack it and would fail parsing (src/vendor/shared/contracts/trace.ts › RunStats).
 
 ## Tool & Library Notes
+- 2026-12-15 — `completeStructured`'s `timeoutMs` is per attempt, not per call: the openai/anthropic adapters loop `maxRetries + 1` times (default 2) and wrap each attempt in `withRetry` (more retries on 429/5xx), so worst-case wall time is many × `timeoutMs` — bound a user-facing call with an outer deadline and pass `maxRetries` explicitly (src/adapters/llm/openai.ts › completeStructured; src/modules/brief/helpers.ts › callBriefModel)
 - 2026-12-15 — The OpenRouter adapter ignores `StructuredRequest.timeoutMs` and the SDK retries HTTP twice on its own — enforce the timeout in the calling service with `Promise.race` and pass `maxRetries` explicitly; only the openai/anthropic adapters honour `timeoutMs` (reviewer-core/src/llm/openrouter.ts; src/modules/onboarding/service.ts › withTimeout)
 - 2026-12-15 — drizzle wraps driver errors in `DrizzleQueryError`, so a Postgres code like FK `23503` is on `err.cause.code`, not `err.code` — check `err.code ?? err.cause?.code` (src/modules/onboarding/repository.ts › isFkViolation)
 - 2026-12-15 — `pnpm typecheck` does not cover `test/`, so adding a required field to a shared type (e.g. `OnboardingFacts`) only fails at vitest runtime — run the unit suite after changing a type used by fixtures (server/tsconfig.json)
@@ -51,6 +54,8 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 - 2026-11-24 — `scripts/*.sh` came out CRLF from the Windows checkout, so bash on Linux failed with `$'\r'` — `.gitattributes` `*.sh text eol=lf` forces LF; Git Bash runs LF scripts fine (.gitattributes).
 
 ## Recurring Errors & Fixes
+- 2026-12-15 — A per-route `config.rateLimit` test passes vacuously in it-tests — `@fastify/rate-limit` is not registered when `nodeEnv` is `test`; build the app with `nodeEnv: 'development'` to assert the 429 (src/app.ts › rate-limit registration; test/brief.it.test.ts › NFR-5)
+- 2026-12-15 — In an in-flight-lock it-test, don't use a probe POST as the `waitFor` condition — the probe can become the lock holder and hang; poll a flag set inside the stubbed LLM call instead (test/brief.it.test.ts › AC-19)
 - 2026-12-01 — it-tests can't see pino records: `buildApp` runs with `logger: false` (logLevel silent) and has no logger seam; services log via the `req.log` the route passes in, so swap `req.log` for a capturing object in an `app.addHook('onRequest', …)` registered after `buildApp` (test/intent.it.test.ts › two-call logging).
 - 2026-12-01 — it-tests reading a run's trace right after `waitForPrRuns` flaked (`prompt_assembly` undefined): `agent_runs` flips to `done` just before `run_traces` is saved — poll the trace endpoint (test/intent.it.test.ts › runAgent).
 - 2026-11-29 — web shows "Cannot reach the DevDigest engine at :3001" while `tsx watch` is still running — the API crashed while the tree was on a branch without some modules (e.g. `main` has no `skills`), and tsx watch only restarts on a change to a watched file; `touch server/src/server.ts` (or restart dev.sh) after switching back.

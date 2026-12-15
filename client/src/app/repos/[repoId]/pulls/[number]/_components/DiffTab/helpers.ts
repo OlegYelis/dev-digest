@@ -1,4 +1,5 @@
 import type { FindingRecord, PrFile, Severity, SmartDiffResponse, SmartDiffRole } from "@devdigest/shared";
+import type { DiffTarget } from "@/components/diff-viewer";
 import { maxSeverity, worstSeverity } from "@/lib/severity";
 
 export interface JoinedGroup {
@@ -56,4 +57,12 @@ export function countFlagged(
     severity = maxSeverity(severity, sev);
   }
   return { count, severity };
+}
+
+/** URL `file`/`line` → target. Missing file → null; a bad `line` (not a positive integer) → header (line null).
+ *  The path is never trusted: DiffTab only acts on it when it matches one of the PR's files. */
+export function parseTarget(file: string | null, line: string | null): DiffTarget | null {
+  if (!file) return null;
+  const n = line !== null && /^\d+$/.test(line) ? Number(line) : 0;
+  return { path: file, line: n > 0 ? n : null };
 }

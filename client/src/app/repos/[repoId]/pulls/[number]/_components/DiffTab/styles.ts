@@ -18,5 +18,6 @@ export const s = {
   delText: { color: "var(--code-del-text)" } satisfies CSSProperties,
   // Always rendered with a small-button height so the header doesn't jump when toggles come and go.
   toggles: { display: "inline-flex", alignItems: "center", gap: 6, minHeight: 27 } satisfies CSSProperties,
+  notInDiff: { margin: "0 0 12px", fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
   groups: { display: "flex", flexDirection: "column", gap: 16 } satisfies CSSProperties,
 } as const;

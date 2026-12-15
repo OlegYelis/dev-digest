@@ -14,6 +14,7 @@ import type { FindingRow, IntentRow, PullRow, ReviewRow } from './repository.js'
 // reduceReviews + sliceDiff live in @devdigest/reviewer-core (pure engine logic
 // shared with the CI runner); re-exported here for backward-compatible imports.
 export { reduceReviews, sliceDiff } from '@devdigest/reviewer-core';
+import { extractIssueRefs as coreExtractIssueRefs, type IssueRef } from '@devdigest/reviewer-core';
 
 export interface ReviewDtoFinding extends Finding {
   review_id: string;
@@ -99,40 +100,14 @@ export function taskLine(pull: PullRow): string {
 
 // ---- PR intent (pure) -------------------------------------------------------
 
-export type IssueRef = { owner: string; name: string; number: number };
+export type { IssueRef };
 
-/**
- * Issue references in PR text: closing keywords first (`fixes #1`,
- * `closes o/r#2`), then github.com/o/r/issues/N URLs, then plain `#N`.
- * De-duplicated, capped.
- */
-export function extractIssueRefs(
+/** Server default cap (5) over the pure reviewer-core implementation. */
+export const extractIssueRefs = (
   text: string,
   defaultRepo: { owner: string; name: string },
   cap = INTENT_MAX_ISSUES,
-): IssueRef[] {
-  const out: IssueRef[] = [];
-  const seen = new Set<string>();
-  const add = (owner: string, name: string, n: string) => {
-    const key = `${owner}/${name}#${Number(n)}`.toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ owner, name, number: Number(n) });
-  };
-  const split = (s: string | undefined) => {
-    const [o, r] = (s ?? '').split('/');
-    return o && r ? { owner: o, name: r } : defaultRepo;
-  };
-  for (const m of text.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+((?:[\w.-]+\/[\w.-]+)?)#(\d+)/gi)) {
-    const r = split(m[1]);
-    add(r.owner, r.name, m[2]!);
-  }
-  for (const m of text.matchAll(/github\.com\/([\w.-]+)\/([\w.-]+)\/issues\/(\d+)/gi)) {
-    add(m[1]!, m[2]!, m[3]!);
-  }
-  for (const m of text.matchAll(/(?<![\w/&])#(\d+)\b/g)) add(defaultRepo.owner, defaultRepo.name, m[1]!);
-  return out.slice(0, cap);
-}
+): IssueRef[] => coreExtractIssueRefs(text, defaultRepo, cap);
 
 export type DocLink =
   | { type: 'github-blob'; owner: string; repo: string; ref: string; path: string; url: string }

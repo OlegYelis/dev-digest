@@ -5,6 +5,8 @@ import {
   Intent,
   BlastRadius,
   Risks,
+  PrBriefRecord,
+  PrBriefStored,
   PrHistory,
   SmartDiff,
   SmartDiffRole,
@@ -292,5 +294,59 @@ describe('Project Context contracts', () => {
       log: [],
     });
     expect(trace.specs_missing).toEqual([]);
+  });
+});
+
+describe('PrBrief contracts', () => {
+  const stored = () => ({
+    summary: 'Adds a brief.',
+    risks: {
+      risks: [
+        { kind: 'security', title: 't', explanation: 'e', severity: 'high', file_refs: ['a.ts'] },
+      ],
+    },
+    review_focus: [{ file: 'a.ts', line: 3, reason: 'start here' }],
+    head_sha: 'abc1234',
+    generated_at: '2026-12-14T00:00:00Z',
+    provider: 'openai',
+    model: 'm',
+    missing: [{ input: 'issue', ref: '#1', reason: 'not_found_or_forbidden' }],
+  });
+  const record = () => ({
+    ...stored(),
+    intent: { intent: 'i', in_scope: [], out_of_scope: [], risk_areas: [] },
+    blast: {
+      changed_symbols: [],
+      downstream: [],
+      summary: 's',
+      stats: { symbols: 0, callers: 0, endpoints: 0, crons: 0 },
+    },
+    history: { history: [] },
+    pr_id: 'p1',
+    stale: false,
+  });
+
+  it('PrBriefRecord accepts a full fixture', () => {
+    expect(PrBriefRecord.parse(record()).pr_id).toBe('p1');
+  });
+
+  it('stored object without intent/blast/history parses', () => {
+    expect(PrBriefStored.safeParse(stored()).success).toBe(true);
+  });
+
+  it('rejects review_focus line 0', () => {
+    const r = record();
+    r.review_focus[0].line = 0;
+    expect(PrBriefRecord.safeParse(r).success).toBe(false);
+  });
+
+  it('rejects empty summary', () => {
+    expect(PrBriefRecord.safeParse({ ...record(), summary: '' }).success).toBe(false);
+  });
+
+  it('rejects severity critical', () => {
+    const r = record();
+    r.risks.risks[0].severity = 'critical';
+    expect(PrBriefRecord.safeParse(r).success).toBe(false);
   });
 });

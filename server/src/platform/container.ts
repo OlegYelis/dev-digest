@@ -28,6 +28,8 @@ import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
 import type { ProjectContextReader } from '../modules/context/types.js';
+import type { BlastReader } from '../modules/blast/types.js';
+import { BlastService } from '../modules/blast/service.js';
 import { ProjectContextService } from '../modules/context/service.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { resolveFeatureModel } from '../modules/settings/feature-models.js';
@@ -58,6 +60,8 @@ export interface ContainerOverrides {
   tokenizer?: Tokenizer;
   /** Project Context reader for review runs — tests may inject a stub. */
   projectContext?: ProjectContextReader;
+  /** Blast-radius reader — tests may inject a stub. */
+  blast?: BlastReader;
   /** Skill import by URL — tests inject a canned response. */
   fetchUrl?: UrlFetcher;
 }
@@ -85,6 +89,7 @@ export class Container {
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
   private _projectContext?: ProjectContextReader;
+  private _blast?: BlastReader;
   private _priceBook?: PriceBook;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
@@ -114,6 +119,13 @@ export class Container {
     if (this.overrides.projectContext) return this.overrides.projectContext;
     this._projectContext ??= new ProjectContextService({ db: this.db, config: this.config });
     return this._projectContext;
+  }
+
+  /** Blast radius for a PR (shared by the blast route and the PR brief). */
+  get blast(): BlastReader {
+    if (this.overrides.blast) return this.overrides.blast;
+    this._blast ??= new BlastService(this);
+    return this._blast;
   }
 
   get agentsRepo(): AgentsRepository {
