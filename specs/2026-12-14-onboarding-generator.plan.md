@@ -32,6 +32,18 @@ Design: `docs/design/onboarding/tour-1.png` (spec's `image (7).png`), `docs/desi
 | F15 | root `AGENTS.md` ("MUST run engineering-insights"). | Step 15 added: run the `engineering-insights` skill (writes `server/INSIGHTS.md` / `client/INSIGHTS.md`). |
 | EC-9 | spec EC-9 / Q-15. | Step 7 it case: generate a `full` tour, then regenerate with a throwing mock → stored tour status `skeleton`, reason `llm_failed`, newer `generated_at`, still one row. Added to the R-table. |
 
+### Post-implementation deviations (2026-12-15, declared after plan-verifier; benign)
+| File / change | Kind | Why |
+|---|---|---|
+| `server/docs/onboarding.md`, `client/docs/onboarding.md` | New docs | Per-package "how it works" (root `AGENTS.md` → `<pkg>/docs/README.md`); extends Step 14 |
+| `server/docs/README.md`, `client/docs/README.md` | Changed (one index row each) | Index the two new docs |
+| `README.md` (Roadmap M5 line) | Changed | Marks the Onboarding generator milestone (`README.md:88`) |
+| `client/src/lib/hooks/index.ts` | Changed (one-line barrel export of `./onboarding`) | Matches the barrel's existing domain exports |
+| `server/test/onboarding-security.test.ts` | New test | Security-review tests (F5/F6/F8 hostile cases) |
+| `client/src/vendor/ui/primitives/Markdown.tsx` | Changed (optional `allowLink` prop; default behaviour unchanged) | AC-35 hardening: the tour drops body links the server didn't keep (closes R10 for the tour) |
+| `local_run` commands are stored in canonical form `<pm> run <script>` | Decided deviation | Security fix to AC-36 / F5: a kept LLM command is rebuilt from validated tokens and never stored as the LLM's raw text |
+| New `readmes` fact (root/package README paths) | Decided deviation | AC-20 lists README presence; it is exposed as its own fact list |
+
 ## Design notes (from the mockups; binding for Steps 8, 11–13)
 - **Shell / nav (tour-1):** in WORKSPACE, the order is Pull Requests, **Onboarding Tour**, Project Context. The Onboarding Tour icon is three linked nodes; use the kit's closest icon, `Workflow` (`client/src/vendor/ui/icons.tsx:79`), with no new icon. Breadcrumb: `acme/payments-api` (mono) › `Onboarding Tour`.
 - **Layout (tour-1):** two columns inside the shell.

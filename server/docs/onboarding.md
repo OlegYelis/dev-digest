@@ -69,7 +69,8 @@ sequenceDiagram
 
 1. **Deterministic facts.** `collectCheckoutFacts` (`facts.ts`) does one sorted, capped walk of the checkout
    (skipping `.git`, `node_modules`, `dist`, `build`, `.next`, `coverage`, `out`, `clones`), then reads each
-   `package.json` (scripts, dependency names, nearest lockfile -> package manager), the root README, compose
+   `package.json` (scripts, dependency names, nearest lockfile -> package manager), the root README excerpt, the
+   `readmes` fact (`README*` present at the root or a package root, sent as "README files: …"), compose
    files and `.env.example`. A walk that hits the cap is flagged `walkTruncated`. From the index (only when
    usable): top files, ranks, stats, critical-path chains and endpoints.
 2. **Reading path.** `getTopFilesByRank` returns the top 10 paths ordered by `rank x (1 + hotness)` DESC,

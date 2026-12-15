@@ -15,7 +15,8 @@ UI for the generated onboarding tour. Server behaviour (pipeline, caps, security
 
 - Data: `useOnboarding(repoId)` (GET; a `404` becomes `null`, not an error, no retry) and
   `useGenerateOnboarding(repoId)` (POST, result written to the query cache) in `src/lib/hooks/onboarding.ts`.
-- **States.** No tour yet: empty state with a Generate button. Repo without a checkout: "no checkout" empty
+- **States.** No tour yet: empty state with a Generate button. Repo without a checkout (`clone_path` null, or a
+  POST answered 409 `no_checkout` because the clone directory is gone): "no checkout" empty
   state, Generate and Regenerate disabled (a stored tour still shows, with a note).
 - **Status lines** (`OnboardingView/helpers.ts` `statusLine`): a partial index shows indexed/skipped counts; a
   skeleton tour shows the reason text for `index_unavailable`, `no_api_key` or `llm_failed`. An
