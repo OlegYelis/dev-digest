@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Icon, Markdown } from "@devdigest/ui";
+import { Icon, Markdown, Modal } from "@devdigest/ui";
 import { MermaidDiagram } from "@/components/mermaid-diagram";
 import type { OnboardingSection } from "@/lib/types";
 import { CommandList } from "./_components/CommandList";
@@ -22,12 +22,20 @@ export interface SectionCardProps {
 export function SectionCard({ section, repoFullName, indexSha, hotnessAvailable }: SectionCardProps) {
   const t = useTranslations("onboarding");
   const [open, setOpen] = React.useState(true);
+  const [zoomed, setZoomed] = React.useState(false);
   const { kind } = section;
   const Ico = Icon[KIND_ICON[kind] ?? DEFAULT_ICON];
   const title = t.has(`sections.${kind}`) ? t(`sections.${kind}`) : section.title;
 
   return (
     <section id={sectionDomId(kind)} style={s.card} aria-label={title}>
+      {zoomed && section.diagram && (
+        <Modal width={1200} title={title} onClose={() => setZoomed(false)}>
+          <div style={s.diagramZoom}>
+            <MermaidDiagram chart={section.diagram} />
+          </div>
+        </Modal>
+      )}
       <div style={s.header}>
         <span style={s.tile} aria-hidden>
           <Ico size={18} />
@@ -55,7 +63,11 @@ export function SectionCard({ section, repoFullName, indexSha, hotnessAvailable 
               </Markdown>
               {kind === "architecture" && section.diagram && (
                 <div style={s.diagram}>
-                  <MermaidDiagram chart={section.diagram} />
+                  <MermaidDiagram
+                    chart={section.diagram}
+                    onOpen={() => setZoomed(true)}
+                    openLabel={t("openDiagram")}
+                  />
                 </div>
               )}
               {kind === "critical_paths" && (

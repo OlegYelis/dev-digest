@@ -41,6 +41,7 @@
   "copyCommand": "Copy command",
   "collapse": "Collapse section",
   "expand": "Expand section",
+  "openDiagram": "Open diagram in a larger view",
   "noCheckout": {
     "title": "No checkout available",
     "body": "This repo is not cloned yet or the clone failed, so a tour can’t be generated."

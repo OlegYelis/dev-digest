@@ -42,6 +42,22 @@ describe("SectionCard", () => {
     await waitFor(() => expect(container.querySelector("[data-testid=diagram-svg]")).not.toBeNull());
   });
 
+  it("clicking the diagram opens it in a modal; Close dismisses it", async () => {
+    const { container } = ui({ diagram: "graph TD; A-->B" });
+    const open = await screen.findByRole("button", { name: "Open diagram in a larger view" });
+    fireEvent.click(open);
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(dialog.querySelector("[data-testid=diagram-svg]")).not.toBeNull());
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(container.querySelectorAll("[data-testid=diagram-svg]")).toHaveLength(1);
+  });
+
+  it("an invalid diagram leaves no open-diagram button", async () => {
+    ui({ body: "Text stays", diagram: "graph ??" });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Open diagram in a larger view" })).toBeNull());
+  });
+
   it.each([
     "Read more at https://evil.example/login",
     "Read more at www.evil.example",

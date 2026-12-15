@@ -19,7 +19,16 @@ function looksLikeMermaid(src: string): boolean {
  * rendering — mermaid otherwise injects a "Syntax error" bomb graphic into the
  * DOM on bad input instead of throwing. Junk/unparseable input renders nothing.
  */
-export function MermaidDiagram({ chart }: { chart: string }) {
+export function MermaidDiagram({
+  chart,
+  onOpen,
+  openLabel,
+}: {
+  chart: string;
+  /** Makes the rendered diagram a button (e.g. open a larger view). */
+  onOpen?: () => void;
+  openLabel?: string;
+}) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [state, setState] = React.useState<"pending" | "ok" | "invalid">("pending");
 
@@ -61,7 +70,20 @@ export function MermaidDiagram({ chart }: { chart: string }) {
   return (
     <div
       ref={ref}
+      {...(onOpen && {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": openLabel,
+        onClick: onOpen,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpen();
+          }
+        },
+      })}
       style={{
+        cursor: onOpen ? "zoom-in" : undefined,
         display: state === "ok" ? "flex" : "none",
         justifyContent: "center",
         background: "var(--bg-elevated)",
