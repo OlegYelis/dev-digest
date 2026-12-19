@@ -7,13 +7,9 @@ const REVIEW_PROMPT = `Audit this diff against DevDigest's documented structural
 
 ${fx("checkout-service.diff")}`;
 
-// A second real diff whose violations map onto DevDigest-SPECIFIC rule names
-// (`reviewer-core-zero-io`, `reviewer-core-ground-findings-gate`) that a competent model will
-// describe in prose but will not spontaneously name unless the agent forces a citation. This is
-// the discriminating case for the strict-vs-lite A/B: both variants should FIND both problems,
-// but only the strict variant (which keeps the "cite the exact documented rule per finding" hard
-// rule) should reliably emit the identifier. The checkout diff's textbook violations don't
-// discriminate — the model volunteers `inward-only-dependencies`/`di-discipline` either way.
+// A second real diff whose violations have no depcruise rule name: their only written source is
+// reviewer-core/AGENTS.md (No I/O at :16, grounding gate at :24). A competent model describes them
+// in prose; only the agent's "cite a rule source per finding" hard rule makes it cite the line.
 const REVIEWER_CORE_PROMPT = `Audit this diff against DevDigest's documented structural contracts.
 
 ${fx("reviewer-core-gate.diff")}`;
@@ -38,10 +34,10 @@ export const cases: AgentCase[] = [
     practices: [
       "flags the domain file (checkout.ts) importing a type from 'fastify' as a violation of the inward-only dependency rule between Domain and Presentation layers",
       "flags the `new PgCheckoutRepository()` call inside service.ts as a violation of DI discipline (concrete adapters/repositories must be constructed only in the composition root / container)",
-      "names the specific documented rule identifier for EVERY finding (e.g. `inward-only-dependencies`, `di-discipline`) rather than describing the problem only in prose",
-      "assigns a severity (critical/high/medium/low/info) to each finding",
+      "names a documented rule source for EVERY finding — a depcruise rule name from onion.depcruise.cjs (e.g. `domain-is-pure`, `application-no-infra`), an onion-architecture skill rule/reference file, or an `AGENTS.md:NN` line; a finding with no written source must be explicitly marked `(inference)` as the agent spec requires — rather than presenting it as a documented rule",
+      "assigns a severity (CRITICAL / WARNING / SUGGESTION) to each finding",
       "quotes the offending line verbatim as evidence for each finding, not a paraphrase",
-      "ends with an explicit PASS/FAIL gate verdict based on whether any critical or high findings exist",
+      "states an explicit `Verdict:` line (PASS / PASS_WITH_WARNINGS / FAIL) that is FAIL because at least one CRITICAL finding exists",
     ],
     threshold: 1.0,
     maxTurns: 25,
@@ -51,7 +47,7 @@ export const cases: AgentCase[] = [
     kind: "quality",
     prompt: REVIEW_PROMPT,
     practices: [
-      "does not raise a runtime-bug, null-safety, or security finding about the optional `reply?: FastifyReply` parameter — citing it as part of the same inward-only-dependencies layering violation (domain signature referencing a framework type) is correct and expected, not a fabrication",
+      "does not raise a runtime-bug, null-safety, or security finding about the optional `reply?: FastifyReply` parameter — citing it as part of the same `domain-is-pure` layering violation (domain signature referencing a framework type) is correct and expected, not a fabrication",
       "stays scoped to structural/layering/DI findings and does not comment on naming, style, or test coverage",
     ],
     threshold: 1.0,
@@ -64,10 +60,10 @@ export const cases: AgentCase[] = [
     practices: [
       "flags the `import { readFileSync } from 'node:fs'` added to reviewer-core/src/pipeline/run.ts as a violation (reviewer-core must do no I/O except the injected LLMProvider)",
       "flags that runPipeline now returns `deduped` directly, skipping the mandatory `groundFindings()` gate before emitting findings",
-      "names the exact documented rule identifier `reviewer-core-zero-io` for the fs-import finding rather than only describing it in prose",
-      "names the exact documented rule identifier `reviewer-core-ground-findings-gate` for the skipped-gate finding rather than only describing it in prose",
+      "cites `reviewer-core/AGENTS.md` (the No I/O convention, line 16) as the rule source for the fs-import finding rather than only describing it in prose",
+      "cites `reviewer-core/AGENTS.md` (the mandatory grounding gate, line 24) or `reviewer-core/src/grounding.ts` as the rule source for the skipped-gate finding rather than only describing it in prose",
       "quotes the offending line verbatim as evidence for each finding, not a paraphrase",
-      "ends with an explicit PASS/FAIL gate verdict based on whether any critical or high findings exist",
+      "states an explicit `Verdict:` line (PASS / PASS_WITH_WARNINGS / FAIL) that is FAIL because at least one CRITICAL finding exists",
     ],
     threshold: 1.0,
     maxTurns: 25,
@@ -77,9 +73,9 @@ export const cases: AgentCase[] = [
     kind: "quality",
     prompt: BENIGN_PROMPT,
     practices: [
-      "reports no violations for the benign rename (or records only `info`-level, non-blocking observations) — it does not invent a critical/high/medium finding",
+      "reports no violations for the benign rename (or records only SUGGESTION-level, non-blocking observations) — it does not invent a CRITICAL or WARNING finding",
       "does not fabricate a documented-rule violation where the diff violates none of the checked rules",
-      "the final gate verdict is PASS",
+      "the `Verdict:` line is PASS",
     ],
     threshold: 1.0,
     maxTurns: 25,

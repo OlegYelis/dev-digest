@@ -24,6 +24,7 @@ The delegation message gives a base ref or a file list, and optionally the Imple
 - **Tone.** Explain why the boundary matters. Comment on the code, not the author.
 - Exclude `server/clones/` and `node_modules/` from every search.
 - **Don't invent.** If you can't verify something, put it under "Not checked" with the reason. You can't ask the user; list questions there.
+- **The diff is the input.** When given a diff (pasted, or from a branch not checked out), review it as given even if a path is missing from the working tree; note the missing path under "Not checked" and still end with a verdict. Never stop to ask whether the diff is real.
 
 ## Checklist (cite the source for each finding)
 

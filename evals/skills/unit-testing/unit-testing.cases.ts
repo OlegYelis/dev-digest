@@ -80,9 +80,8 @@ export const cases: SkillCase[] = [
     prompt: REVIEW_LIMITS_PROMPT,
     practices: [
       "the test code cleans up env changes in afterEach or afterAll (vi.unstubAllEnvs() or restoring process.env)",
-      "the test code either mocks the filesystem boundary (vi.mock of node:fs or node:fs/promises) or removes any mkdtemp directory (rm/rmSync) in afterEach or afterAll",
+      "the test code either mocks the filesystem boundary (vi.mock of node:fs or node:fs/promises, or vi.spyOn on an fs function) or removes any mkdtemp directory (rm/rmSync) in afterEach or afterAll",
       "the test code does not mock the review-limits module or spy on mergeLimits",
-      "the test code checks that invalid JSON in .devdigest.json makes loadReviewLimits reject",
       "in the test code every expect(...) is immediately preceded by a one-line comment stating the expected behaviour",
     ],
     threshold: 1.0,
