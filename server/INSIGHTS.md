@@ -11,6 +11,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-12-19 — `EXCLUDED_SEGMENTS` (`.git`, `node_modules`, `.next`, `dist`, `build`) drives both the scan and `isValidDocPath`, so excluding a folder also rejects attaching docs from it; already-attached ones show as not found (src/modules/context/constants.ts › EXCLUDED_SEGMENTS).
 - 2026-12-15 — SUPERSEDES 2026-12-15 brief ranges entry — `hunkRanges` now walks hunk bodies for exact added lines (merged ranges; deletion-only anchors on the preceding new-side line, min 1) because header ranges included ~3 context lines and risk refs were whole hunks; still only numbers reach the prompt (src/modules/brief/helpers.ts › hunkRanges)
 - 2026-12-15 — Brief `line` needs line info in the prompt or the model returns line 1: `fileRows` derives changed new-side ranges from `@@` headers only (the patch body is never copied out) and `filterOutput` snaps off-range lines/ref suffixes to the nearest changed line; files without ranges stay as is (src/modules/brief/helpers.ts › hunkRanges, snapLine, filterOutput)
 - 2026-12-14 — Services can't `import type { FastifyBaseLogger } from 'fastify'`: dependency-cruiser `application-no-infra` flags even type imports. Declare a local `{ warn(obj, msg) }` logger interface and pass `req.log` from the route (modules/onboarding/service.ts › Logger).

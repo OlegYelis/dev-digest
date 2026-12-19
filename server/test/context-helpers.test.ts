@@ -14,7 +14,7 @@ describe('isValidDocPath', () => {
   it.each(['specs/a.md', '.devdigest/specs/c.md', 'server/docs/b.md'])('accepts %s', (p) => {
     expect(isValidDocPath(p)).toBe(true);
   });
-  it.each(['docs/a"b.md', 'docs/a<b.md', 'docs/a>b.md', 'docs\\a.md', 'docs/a\x01.md', '/etc/x.md', '../../etc/passwd.md', 'docs/../x.md', 'node_modules/p/docs/y.md', '.git/docs/y.md', 'docs/a.txt', ''])(
+  it.each(['docs/a"b.md', 'docs/a<b.md', 'docs/a>b.md', 'docs\\a.md', 'docs/a\x01.md', '/etc/x.md', '../../etc/passwd.md', 'docs/../x.md', 'node_modules/p/docs/y.md', '.git/docs/y.md', '.next/docs/y.md', 'dist/docs/y.md', 'build/specs/y.md', 'docs/a.txt', ''])(
     'rejects %j',
     (p) => {
       expect(isValidDocPath(p)).toBe(false);
