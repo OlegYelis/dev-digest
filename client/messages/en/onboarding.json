@@ -1,17 +1,52 @@
 {
   "title": "Onboarding Tour",
-  "sections": "Sections",
+  "sections": {
+    "architecture": "Architecture overview",
+    "critical_paths": "Critical paths",
+    "local_run": "How to run locally",
+    "reading_path": "Guided reading path",
+    "first_tasks": "First tasks"
+  },
   "sectionCount": "{count} sections",
   "regenerate": "Regenerate",
   "regenerating": "Regenerating…",
   "unknownError": "Unknown error",
   "generate": {
     "title": "Generate onboarding tour",
-    "body": "DevDigest indexes the repo and specs, then writes a 5-section guided tour: overview, architecture, key modules, getting started, and conventions & gotchas.",
+    "body": "DevDigest indexes the repo and specs, then writes a 5-section guided tour: architecture overview, critical paths, how to run locally, guided reading path, and first tasks.",
     "cta": "Generate onboarding tour",
     "generating": "Generating…"
   },
   "loadError": {
     "title": "Couldn’t load the onboarding tour"
+  },
+  "heading": "Onboarding for <repo>{name}</repo>",
+  "meta": "Generated from index of {files} files · last refreshed {time}",
+  "shareLink": "Share link",
+  "copied": "Link copied",
+  "toc": "On this page",
+  "status": {
+    "partial": "Partial index: {indexed, number} indexed, {skipped, number} skipped",
+    "skeleton": {
+      "index_unavailable": "Basic tour: index unavailable: {reason}",
+      "no_api_key": "Basic tour: no API key is configured, so no AI narrative was written",
+      "llm_failed": "Basic tour: the AI narrative could not be generated"
+    }
+  },
+  "outOfDate": "out of date — generated for {generated}, index now at {current}",
+  "hotnessUnavailable": "hotness unavailable: shallow clone",
+  "indexUnavailable": "Index unavailable: this section needs the repo index.",
+  "readingMeta": "top {percent}% · imported by {count, number} files",
+  "open": "Open",
+  "copyCommand": "Copy command",
+  "collapse": "Collapse section",
+  "expand": "Expand section",
+  "openDiagram": "Open diagram in a larger view",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "zoomReset": "Reset zoom",
+  "noCheckout": {
+    "title": "No checkout available",
+    "body": "This repo is not cloned yet or the clone failed, so a tour can’t be generated."
   }
 }

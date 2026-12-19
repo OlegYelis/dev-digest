@@ -7,6 +7,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { queryKeys } from "./keys";
+import type { ContextPaths } from "@devdigest/shared";
 import type {
   Settings,
   SettingsUpdate,
@@ -154,5 +155,69 @@ export function useReindexContext() {
   return useMutation({
     mutationFn: (repoId: string) => api.post<IndexStatus>(`/repos/${repoId}/context/reindex`),
     onSuccess: (_d, repoId) => qc.invalidateQueries({ queryKey: queryKeys.context(repoId) }),
+  });
+}
+
+export function useContextDoc(repoId: string | null | undefined, path: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.contextDoc(repoId, path),
+    queryFn: () =>
+      api.get<SpecFile>(`/repos/${repoId}/context/doc?path=${encodeURIComponent(path ?? "")}`),
+    enabled: !!repoId && !!path,
+  });
+}
+
+/** Local edit save. Writes the returned doc into the cache; the list refreshes (edited flag). */
+export function useSaveContextEdit(repoId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { path: string; content: string }) =>
+      api.put<SpecFile>(`/repos/${repoId}/context/doc`, v),
+    onSuccess: (doc, v) => {
+      qc.setQueryData(queryKeys.contextDoc(repoId, v.path), doc);
+      qc.invalidateQueries({ queryKey: queryKeys.context(repoId) });
+    },
+  });
+}
+
+/** Discard the local edit; the response is the committed text. */
+export function useDiscardContextEdit(repoId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (path: string) =>
+      api.del<SpecFile>(`/repos/${repoId}/context/doc?path=${encodeURIComponent(path)}`),
+    onSuccess: (doc, path) => {
+      qc.setQueryData(queryKeys.contextDoc(repoId, path), doc);
+      qc.invalidateQueries({ queryKey: queryKeys.context(repoId) });
+    },
+  });
+}
+
+export function useContextAttachments(kind: "agent" | "skill", id: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.contextAttachments(kind, id),
+    queryFn: () => api.get<ContextPaths>(`/${kind}s/${id}/context`),
+    enabled: !!id,
+  });
+}
+
+/** Replace the ordered attachment list. Optimistic; rolls back on error. */
+export function useSetContextAttachments(kind: "agent" | "skill", id: string) {
+  const qc = useQueryClient();
+  const key = queryKeys.contextAttachments(kind, id);
+  return useMutation({
+    mutationFn: (paths: string[]) => api.put<ContextPaths>(`/${kind}s/${id}/context`, { paths }),
+    onMutate: async (paths) => {
+      await qc.cancelQueries({ queryKey: key });
+      const prev = qc.getQueryData<ContextPaths>(key);
+      qc.setQueryData<ContextPaths>(key, { paths });
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => qc.setQueryData(key, ctx?.prev),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: key });
+      // used_by counts in the doc list.
+      qc.invalidateQueries({ queryKey: ["context"] });
+    },
   });
 }

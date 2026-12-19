@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { FindingRecord, PrFile, SmartDiffResponse } from "@devdigest/shared";
-import { countFlagged, flaggedPaths, joinGroups } from "./helpers";
+import { countFlagged, flaggedPaths, joinGroups, parseTarget } from "./helpers";
 
 const file = (path: string): PrFile => ({ path, additions: 1, deletions: 0, patch: null }) as PrFile;
 const sf = (path: string) => ({ path, additions: 1, deletions: 0, finding_lines: [] });
@@ -46,5 +46,15 @@ describe("flaggedPaths / countFlagged", () => {
     expect(flagged.get("b.ts")).toBe("WARNING");
     expect(countFlagged([file("a.ts"), file("b.ts")], flagged)).toEqual({ count: 2, severity: "WARNING" });
     expect(countFlagged([file("a.ts")], flagged)).toEqual({ count: 1, severity: "SUGGESTION" });
+  });
+});
+
+describe("parseTarget", () => {
+  it("parses file + line; bad or missing line falls back to the header; no file → null (FM12)", () => {
+    expect(parseTarget("a.ts", "12")).toEqual({ path: "a.ts", line: 12 });
+    expect(parseTarget("a.ts", "abc")).toEqual({ path: "a.ts", line: null });
+    expect(parseTarget("a.ts", "0")).toEqual({ path: "a.ts", line: null });
+    expect(parseTarget("a.ts", null)).toEqual({ path: "a.ts", line: null });
+    expect(parseTarget(null, "3")).toBeNull();
   });
 });

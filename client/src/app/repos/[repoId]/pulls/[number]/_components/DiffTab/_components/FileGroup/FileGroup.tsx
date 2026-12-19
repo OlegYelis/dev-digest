@@ -13,12 +13,15 @@ export function FileGroup({
   role,
   fileCount,
   flagged,
+  forceOpen,
   children,
 }: {
   role: SmartDiffRole;
   fileCount: number;
   /** Files with findings + their worst severity (marker colour); count 0 hides the marker. */
   flagged: { count: number; severity: Severity | null };
+  /** Opens the group (e.g. it holds the deep-link target). */
+  forceOpen?: boolean;
   /** Renders the group's files; `filesOpen` forces every file card open/closed (null = default). */
   children: (filesOpen: boolean | null) => React.ReactNode;
 }) {
@@ -31,6 +34,9 @@ export function FileGroup({
   React.useEffect(() => {
     if (hasFlagged) setOpen(true);
   }, [hasFlagged]);
+  React.useEffect(() => {
+    if (forceOpen) setOpen(true);
+  }, [forceOpen]);
   const [filesOpen, setFilesOpen] = React.useState<boolean | null>(null);
   // First click collapses every file; the next expands them all (opening the group if needed).
   const toggleFiles = () => {

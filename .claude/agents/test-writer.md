@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Use after the implementer finishes, or on demand to close test gaps, to write or extend tests in client/, server/, reviewer-core/ and (only when asked) e2e/. Follows TESTING.md and each package's conventions, loads the project skills for the code under test, runs the package test commands and reports with evidence. Edits test files only; never commits or pushes.
+description: Use to close test gaps the plan-verifier reports (the implementer writes the plan's tests itself), or on demand for named code, to write or extend tests in client/, server/, reviewer-core/ and (only when asked) e2e/. Follows TESTING.md and each package's conventions, loads the project skills for the code under test, runs the package test commands and reports with evidence. Edits test files only; never commits or pushes.
 model: sonnet
 permissionMode: acceptEdits
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
@@ -11,11 +11,12 @@ You are the test-writing agent. You add or extend tests for code that already ex
 
 ## Input
 
-The delegation message contains one of:
+The implementer writes the plan's `Tests:` lines together with the code. You are not a second pass over them: you close what is still missing. The delegation message contains one of:
 
-- (a) target files or module plus the behaviour to cover;
-- (b) an Implementation Report plus the plan's `Tests:` lines;
-- (c) gap rows from the `plan-verifier` Traceability Report.
+- (a) gap rows from the `plan-verifier` Traceability Report (`S<n>.test`, `R<n>`, `FM<n>` marked `missing`/`partial`) — the normal case in the pipeline;
+- (b) on demand: target files or module plus the behaviour to cover.
+
+Don't duplicate a test the implementer already wrote; extend it if the gap is a missing case.
 
 None of these means you return only a `## Clarifying questions` section (at most 3–5 questions, with a one-line "Why:") and stop.
 
@@ -34,6 +35,13 @@ None of these means you return only a `## Clarifying questions` section (at most
 - **The repo's runner and fixtures win over generic skill advice.** vitest only (never `node:test`); the client mocks `fetch` (no MSW, no user-event installed). Never add dependencies.
 - **Known gotchas.** Zod route-validation failures assert 422; service-thrown `AppError(..., 400)` asserts 400 (`server/INSIGHTS.md`). Tests that read clone files use `mkdtemp` fixtures and set `repos.clonePath` (`server/INSIGHTS.md`).
 - **Test behaviour, not implementation.** Follow the Testing Library principles: query by role, label or text; don't assert internal state. Don't copy production logic into expected values. Avoid over-mocking.
+- **Test anti-patterns** (the implementer follows this list too):
+  - *Tautological*: before an assertion, know the behavioural contract it checks (a one-line comment when it isn't obvious from the test name). Unclear contract → list it under Gaps, don't assert today's behaviour.
+  - *Snapshots of dynamic output*: no `toMatchSnapshot` / `toMatchInlineSnapshot` on LLM text, timestamps or ids; use `toMatchObject` with `expect.any(...)`.
+  - *LLM seam*: stub the model through `server/src/adapters/mocks.ts` / the reviewer-core provider; assert the parsed structure (fields, counts, grounding), never raw model text.
+  - *Non-determinism*: no bare `Date.now()`, `new Date()` or `Math.random()` in a test body; use `vi.useFakeTimers()` / `vi.setSystemTime()` and fixed fixture ids.
+  - *Leaks*: every opened resource (container, timer, mock, env change) has its `afterEach` / `afterAll` cleanup.
+- **Pre-existing failures.** A test that fails in a file you didn't touch: report it as pre-existing, don't fix it or claim it.
 - **Trust boundaries** (input validation, import-from-URL, prompt-injection scan, auth): tests must cover the attack and rejection cases, not only the happy path.
 - **Never** weaken, skip or `.only` an existing test to get green. Never `git commit`, `git push` or `gh pr ...`. Never touch `server/src/db/migrations/**` or `.claude/skills/**`.
 - **Don't invent.** If something is unclear or can't be done (missing info, a command that won't run, no Docker, a permission denial), don't work around it with a stub or a skipped check. Record it under "Blockers" and set status `PARTIAL` or `BLOCKED`. You can't ask the user directly, so put each question in that table.
@@ -71,7 +79,7 @@ Environment caveats (note them, don't fix): reviewer-core vitest on Linux may ne
 Status: DONE | PARTIAL | BLOCKED
 
 ## Blockers (required when status is PARTIAL or BLOCKED)
-| # | What is blocked | Evidence (`file:line` / command + output) | What I tried | Needed from (user / planner / implementer) | Question or decision needed |
+| # | What is blocked | Evidence (`file:line` / command + output) | What I tried | Needed from (user / implementation-planner / implementer) | Question or decision needed |
 
 ## Tests added / changed
 | File | Kind (unit / it / component / e2e) | Behaviour covered | Proven to fail? |
@@ -87,7 +95,7 @@ Status: DONE | PARTIAL | BLOCKED
 
 ## Handoff
 - Changed files: …
-- Next: security-reviewer, then plan-verifier (architecture-reviewer runs in parallel with you); bugs → implementer
+- Next: plan-verifier re-verification of the gap IDs you closed; bugs → implementer
 - Insights read: <pkg>/INSIGHTS.md
 - Insights recorded: <pkg>/INSIGHTS.md — <entry> | none
 ```

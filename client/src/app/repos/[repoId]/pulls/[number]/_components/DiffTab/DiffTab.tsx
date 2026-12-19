@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { SectionLabel, Button } from "@devdigest/ui";
 import {
   DiffViewer,
+  type DiffTarget,
   type DiffCommentApi,
   type DiffFindingApi,
 } from "@/components/diff-viewer";
@@ -37,6 +38,8 @@ interface DiffTabProps {
   deletions: number;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Deep-link target (from the PR Brief): open, outline and scroll to it. */
+  target?: DiffTarget;
 }
 
 export function DiffTab({
@@ -50,18 +53,22 @@ export function DiffTab({
   deletions,
   repoFullName,
   headSha,
+  target: requested,
 }: DiffTabProps) {
   const t = useTranslations("prReview");
   const ts = useTranslations("shell");
+  const tb = useTranslations("brief");
   const { data: comments } = usePrComments(prId);
   const { data: smart } = useSmartDiff(prId);
   const create = useCreatePrComment(prId);
   const action = useFindingAction();
-  // GitHub order by default; findings are overlaid only in smart order.
-  const [order, setOrder] = React.useState<DiffOrder>("original");
+  // GitHub order by default; findings are overlaid only in smart order, so a brief deep link opens in smart.
+  const [order, setOrder] = React.useState<DiffOrder>(requested ? "smart" : "original");
   // One toggle for GitHub comments and finding cards (visible by default, P1);
   // hiding keeps bars, labels, dots and counts.
   const [showNotes, setShowNotes] = React.useState(true);
+  // Only a path that is one of the PR's files becomes the target (URL input is untrusted).
+  const target = requested && files.some((f) => f.path === requested.path) ? requested : undefined;
   const smartOrder = order === "smart";
 
   const flagged = React.useMemo(() => flaggedPaths(findings), [findings]);
@@ -163,6 +170,8 @@ export function DiffTab({
         <OrderToggle value={order} onChange={setOrder} />
       </div>
 
+      {requested && !target && <p style={s.notInDiff}>{tb("notInDiff", { path: requested.path })}</p>}
+
       {groups ? (
         <div style={s.groups}>
           {groups.map((g) => (
@@ -171,6 +180,7 @@ export function DiffTab({
               role={g.role}
               fileCount={g.files.length}
               flagged={hasReviews ? countFlagged(g.files, flagged) : NOT_FLAGGED}
+              forceOpen={!!target && g.files.some((f) => f.path === target.path)}
             >
               {(filesOpen) => (
                 // Remount on change so every card takes the forced open state.
@@ -180,6 +190,7 @@ export function DiffTab({
                   commenting={commenting}
                   findingApi={findingApi}
                   defaultOpen={filesOpen ?? undefined}
+                  target={target}
                 />
               )}
             </FileGroup>
@@ -190,6 +201,7 @@ export function DiffTab({
           files={files}
           commenting={commenting}
           findingApi={smartOrder ? findingApi : undefined}
+          target={target}
         />
       )}
     </section>

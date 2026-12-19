@@ -13,6 +13,9 @@ export const queryKeys = {
   pulls: (repoId: Id) => ["pulls", repoId] as const,
   pull: (prId: Id) => ["pull", prId] as const,
   context: (repoId: Id) => ["context", repoId] as const,
+  contextDoc: (repoId: Id, path: Id) => ["context-doc", repoId, path] as const,
+  contextAttachments: (kind: "agent" | "skill", id: Id) => ["context-attachments", kind, id] as const,
+  onboarding: (repoId: Id) => ["onboarding", repoId] as const,
   repoIntelState: (repoId: Id) => ["repo-intel-state", repoId] as const,
 
   agents: () => ["agents"] as const,
@@ -31,6 +34,7 @@ export const queryKeys = {
   prActiveRuns: (prId: Id) => ["pr-active-runs", prId] as const,
   prRuns: (prId: Id) => ["pr-runs", prId] as const,
   prIntent: (prId: Id) => ["pr-intent", prId] as const,
+  prBrief: (prId: Id) => ["pr-brief", prId] as const,
   prHistory: (prId: Id) => ["pr-history", prId] as const,
   blastRadius: (prId: Id) => ["blast-radius", prId] as const,
   reviews: (prId: Id) => ["reviews", prId] as const,

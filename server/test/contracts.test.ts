@@ -5,6 +5,8 @@ import {
   Intent,
   BlastRadius,
   Risks,
+  PrBriefRecord,
+  PrBriefStored,
   PrHistory,
   SmartDiff,
   SmartDiffRole,
@@ -16,6 +18,8 @@ import {
   Settings,
   Repo,
   PrDetail,
+  SpecFile,
+  IndexStatus,
 } from '@devdigest/shared';
 
 /**
@@ -153,11 +157,44 @@ describe('AI contracts parse fixtures', () => {
         completeness_pct: 80,
       }),
     ).not.toThrow();
+    const meta = {
+      index_reason: null,
+      files_indexed: 10,
+      files_skipped: 1,
+      index_sha: 'abc',
+      hotness_available: false,
+      generated_at: '2026-12-14T00:00:00Z',
+    };
+    const section = { kind: 'architecture', title: 'T', body: 'b', links: [] };
+    const full = Onboarding.parse({ ...meta, status: 'full', reason: null, sections: [section] });
+    // section without files/commands defaults to []
+    expect(full.sections[0]).toMatchObject({ files: [], commands: [] });
     expect(() =>
       Onboarding.parse({
-        sections: [{ kind: 'architecture', title: 'T', body: 'b', links: [] }],
+        ...meta,
+        status: 'partial',
+        reason: null,
+        sections: [
+          {
+            ...section,
+            kind: 'reading_path',
+            files: [{ path: 'a.ts', note: 'why', percentile: 90, importers: 3 }],
+            unavailable: null,
+          },
+        ],
       }),
     ).not.toThrow();
+    expect(() =>
+      Onboarding.parse({
+        ...meta,
+        status: 'skeleton',
+        reason: 'index_unavailable',
+        index_reason: 'index_failed',
+        index_sha: null,
+        sections: [{ ...section, kind: 'critical_paths', unavailable: 'index_failed' }],
+      }),
+    ).not.toThrow();
+    expect(() => Onboarding.parse({ sections: [section] })).toThrow();
     expect(() =>
       EvalRun.parse({
         recall: 0.82,
@@ -233,5 +270,83 @@ describe('platform DTOs', () => {
         commits: [],
       }),
     ).not.toThrow();
+  });
+});
+
+describe('Project Context contracts', () => {
+  it('SpecFile with only path parses', () => {
+    expect(SpecFile.parse({ path: 'specs/a.md' }).path).toBe('specs/a.md');
+  });
+
+  it('IndexStatus without documents parses', () => {
+    expect(IndexStatus.parse({ status: 'done', pct: 100 }).documents).toBeUndefined();
+  });
+
+  it('RunTrace without specs_missing defaults to []', () => {
+    const trace = RunTrace.parse({
+      config: { agent: 'a', model: 'm' },
+      stats: { duration_ms: 1, tokens_in: 1, tokens_out: 1, findings: 0, grounding: '0/0' },
+      prompt_assembly: { system: 's', user: 'u' },
+      tool_calls: [],
+      raw_output: '',
+      memory_pulled: [],
+      specs_read: [],
+      log: [],
+    });
+    expect(trace.specs_missing).toEqual([]);
+  });
+});
+
+describe('PrBrief contracts', () => {
+  const stored = () => ({
+    summary: 'Adds a brief.',
+    risks: {
+      risks: [
+        { kind: 'security', title: 't', explanation: 'e', severity: 'high', file_refs: ['a.ts'] },
+      ],
+    },
+    review_focus: [{ file: 'a.ts', line: 3, reason: 'start here' }],
+    head_sha: 'abc1234',
+    generated_at: '2026-12-14T00:00:00Z',
+    provider: 'openai',
+    model: 'm',
+    missing: [{ input: 'issue', ref: '#1', reason: 'not_found_or_forbidden' }],
+  });
+  const record = () => ({
+    ...stored(),
+    intent: { intent: 'i', in_scope: [], out_of_scope: [], risk_areas: [] },
+    blast: {
+      changed_symbols: [],
+      downstream: [],
+      summary: 's',
+      stats: { symbols: 0, callers: 0, endpoints: 0, crons: 0 },
+    },
+    history: { history: [] },
+    pr_id: 'p1',
+    stale: false,
+  });
+
+  it('PrBriefRecord accepts a full fixture', () => {
+    expect(PrBriefRecord.parse(record()).pr_id).toBe('p1');
+  });
+
+  it('stored object without intent/blast/history parses', () => {
+    expect(PrBriefStored.safeParse(stored()).success).toBe(true);
+  });
+
+  it('rejects review_focus line 0', () => {
+    const r = record();
+    r.review_focus[0].line = 0;
+    expect(PrBriefRecord.safeParse(r).success).toBe(false);
+  });
+
+  it('rejects empty summary', () => {
+    expect(PrBriefRecord.safeParse({ ...record(), summary: '' }).success).toBe(false);
+  });
+
+  it('rejects severity critical', () => {
+    const r = record();
+    r.risks.risks[0].severity = 'critical';
+    expect(PrBriefRecord.safeParse(r).success).toBe(false);
   });
 });

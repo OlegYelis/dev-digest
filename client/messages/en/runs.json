@@ -33,6 +33,7 @@
       "provider": "Provider",
       "memoryPulled": "Memory pulled",
       "specsRead": "Specs read",
+      "specsSkipped": "Specs skipped",
       "items": "{count, plural, one {# item} other {# items}}",
       "none": "none"
     },
@@ -49,6 +50,7 @@
       "memory": "Memory (dynamic)",
       "repoMap": "Repo skeleton — repo-intel (dynamic)",
       "specs": "Project context (dynamic)",
+      "specsTokens": "Project context — attached specs (untrusted) · ~{tokens} tokens",
       "intent": "PR intent (dynamic)",
       "callers": "Callers of changed symbols — repo-intel (dynamic)",
       "user": "User / diff (dynamic)",

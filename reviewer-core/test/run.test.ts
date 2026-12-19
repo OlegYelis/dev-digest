@@ -137,6 +137,33 @@ describe('reviewPullRequest (engine)', () => {
   });
 });
 
+describe('reviewPullRequest — project context does not change call count', () => {
+  const specs = [{ path: 'specs/a.md', content: 'Rule A' }];
+  const review = { verdict: 'approve', summary: 'ok', score: 100, findings: [] };
+
+  for (const strategy of ['single-pass', 'map-reduce'] as const) {
+    it(`${strategy}: same completeStructured count with and without specs`, async () => {
+      const base = await new MockGitClient().diff();
+      // two files so map-reduce actually fans out
+      const diff = { ...base, files: [base.files[0]!, { ...base.files[0]!, path: 'src/other.ts' }] };
+      const count = async (withSpecs: boolean) => {
+        const llm = new MockLLMProvider('openai', { structured: review });
+        const out = await reviewPullRequest({
+          systemPrompt: 's',
+          model: 'm',
+          diff,
+          llm,
+          strategy,
+          ...(withSpecs ? { specs } : {}),
+        });
+        expect(out.mode).toBe(strategy);
+        return llm.calls.filter((c) => c.method === 'completeStructured').length;
+      };
+      expect(await count(true)).toBe(await count(false));
+    });
+  }
+});
+
 describe('reviewPullRequest — scope filter', () => {
   const mk = (id: string, line: number, conf: number, scope: string) => ({
     id, severity: 'CRITICAL', category: 'bug', title: `t-${id}`, file: 'src/config.ts',

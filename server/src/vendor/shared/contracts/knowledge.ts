@@ -26,11 +26,28 @@ export const Conformance = z.object({
 export type Conformance = z.infer<typeof Conformance>;
 
 // ---- Onboarding ----
+export const OnboardingSectionKind = z.enum([
+  'architecture',
+  'critical_paths',
+  'local_run',
+  'reading_path',
+  'first_tasks',
+]);
+export type OnboardingSectionKind = z.infer<typeof OnboardingSectionKind>;
+
 export const OnboardingLink = z.object({
   label: z.string(),
   path: z.string(),
 });
 export type OnboardingLink = z.infer<typeof OnboardingLink>;
+
+export const OnboardingFile = z.object({
+  path: z.string(),
+  note: z.string().nullable(), // critical_paths: description · reading_path: reason
+  percentile: z.number().nullable(), // reading_path only
+  importers: z.number().int().nullable(), // reading_path only
+});
+export type OnboardingFile = z.infer<typeof OnboardingFile>;
 
 export const OnboardingSection = z.object({
   kind: z.string(),
@@ -38,11 +55,28 @@ export const OnboardingSection = z.object({
   body: z.string(), // markdown
   diagram: z.string().nullish(), // mermaid
   links: z.array(OnboardingLink),
+  files: z.array(OnboardingFile).default([]),
+  commands: z.array(z.string()).default([]),
+  unavailable: z.string().nullish(), // index reason for graph sections
 });
 export type OnboardingSection = z.infer<typeof OnboardingSection>;
 
+export const OnboardingStatus = z.enum(['full', 'partial', 'skeleton']);
+export type OnboardingStatus = z.infer<typeof OnboardingStatus>;
+
+export const OnboardingSkeletonReason = z.enum(['index_unavailable', 'no_api_key', 'llm_failed']);
+export type OnboardingSkeletonReason = z.infer<typeof OnboardingSkeletonReason>;
+
 export const Onboarding = z.object({
   sections: z.array(OnboardingSection),
+  status: OnboardingStatus,
+  reason: OnboardingSkeletonReason.nullable(),
+  index_reason: z.string().nullable(),
+  files_indexed: z.number().int(),
+  files_skipped: z.number().int(),
+  index_sha: z.string().nullable(), // null when never indexed
+  hotness_available: z.boolean(),
+  generated_at: z.string(),
 });
 export type Onboarding = z.infer<typeof Onboarding>;
 

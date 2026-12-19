@@ -1,8 +1,7 @@
 import type { BlastRadius, DownstreamImpact } from '@devdigest/shared';
-import type { Container } from '../../platform/container.js';
+import type { BlastResult } from './types.js';
 
-/** Facade result type, derived from the container (no import from modules/repo-intel). */
-export type BlastResult = Awaited<ReturnType<Container['repoIntel']['getBlastRadius']>>;
+export type { BlastResult };
 
 const uniqSorted = (xs: string[]): string[] => [...new Set(xs)].sort();
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

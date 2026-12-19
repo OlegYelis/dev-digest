@@ -11,6 +11,13 @@ export const s = {
     overflow: "hidden",
     background: "var(--bg-elevated)",
   } satisfies CSSProperties,
+  // Brief deep-link target: accent outline on the whole card.
+  fileCardTarget: {
+    border: "1px solid var(--accent)",
+    borderRadius: 7,
+    overflow: "hidden",
+    background: "var(--bg-elevated)",
+  } satisfies CSSProperties,
   fileHeader: {
     display: "flex",
     alignItems: "center",

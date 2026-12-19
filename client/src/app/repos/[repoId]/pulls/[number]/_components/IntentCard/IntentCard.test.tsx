@@ -36,12 +36,12 @@ function stub(get: () => unknown, post?: () => unknown) {
   return fn;
 }
 
-function renderCard() {
+function renderCard(riskAreas?: React.ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <NextIntlClientProvider locale="en" messages={{ brief }}>
-        <IntentCard prId="p1" />
+        <IntentCard prId="p1" riskAreas={riskAreas} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -73,6 +73,19 @@ describe("IntentCard", () => {
     renderCard();
     await screen.findByText("“Add rate limiting”");
     expect(screen.queryByText("Risk areas")).toBeNull();
+  });
+
+  it("riskAreas slot replaces the chip list and still renders when there is no intent (AC-17)", async () => {
+    stub(() => REC);
+    renderCard(<div>BRIEF RISKS</div>);
+    await screen.findByText("“Add rate limiting”");
+    expect(screen.getByText("BRIEF RISKS")).toBeInTheDocument();
+    expect(screen.queryByText("auth bypass")).toBeNull();
+    cleanup();
+    stub(() => null);
+    renderCard(<div>BRIEF RISKS</div>);
+    expect(await screen.findByText(/has not been detected/)).toBeInTheDocument();
+    expect(screen.getByText("BRIEF RISKS")).toBeInTheDocument();
   });
 
   it("null → empty state with a Detect button", async () => {

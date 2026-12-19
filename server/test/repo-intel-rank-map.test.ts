@@ -4,7 +4,7 @@
  * (PageRank direction, percentile ties, token-budget binary search, dedup).
  */
 import { describe, it, expect } from 'vitest';
-import { computeFileRank } from '../src/modules/repo-intel/pipeline/rank.js';
+import { computeFileRank, sortByReadingScore } from '../src/modules/repo-intel/pipeline/rank.js';
 import { renderRepoMap, REPO_MAP_HEADER } from '../src/modules/repo-intel/pipeline/repo-map.js';
 import { approxTokens, TiktokenTokenizer } from '../src/adapters/tokenizer/index.js';
 import type { Tokenizer } from '../src/adapters/tokenizer/index.js';
@@ -111,5 +111,32 @@ describe('tokenizer', () => {
     const tok = new TiktokenTokenizer();
     expect(tok.count('hello world')).toBeGreaterThan(0);
     expect(tok.count('')).toBe(0);
+  });
+});
+
+describe('sortByReadingScore', () => {
+  it('orders by rank DESC', () => {
+    const rows = [
+      { path: 'a', rank: 0.3, hotness: 0 },
+      { path: 'b', rank: 0.5, hotness: 0 },
+      { path: 'c', rank: 0.1, hotness: 0 },
+    ];
+    expect(sortByReadingScore(rows).map((r) => r.path)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('breaks ties by path ASC', () => {
+    const rows = [
+      { path: 'z', rank: 0.2, hotness: 0 },
+      { path: 'a', rank: 0.2, hotness: 0 },
+    ];
+    expect(sortByReadingScore(rows).map((r) => r.path)).toEqual(['a', 'z']);
+  });
+
+  it('hotness lifts a lower-ranked file above a higher one', () => {
+    const rows = [
+      { path: 'a', rank: 0.4, hotness: 0 },
+      { path: 'c', rank: 0.3, hotness: 0.5 }, // 0.45 > 0.4
+    ];
+    expect(sortByReadingScore(rows).map((r) => r.path)).toEqual(['c', 'a']);
   });
 });

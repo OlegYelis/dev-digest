@@ -17,6 +17,7 @@ export {
   describePromptSections,
   wrapUntrusted,
   type PromptParts,
+  type ProjectContextDoc,
   type AssembledPrompt,
   type PromptSectionInfo,
 } from './prompt.js';
@@ -72,3 +73,7 @@ export {
 // The single OpenAI-compatible structured provider (OpenRouter), shared by the
 // CI runner and the server's openrouter path. Owns session grouping + guards.
 export { OpenRouterProvider, type OpenRouterProviderOptions } from './llm/openrouter.js';
+
+// Pure helpers shared with the server (PR brief): file roles + issue refs.
+export { SMART_DIFF_RULES, classifyFile } from './smart-diff.js';
+export { extractIssueRefs, type IssueRef } from './issue-refs.js';

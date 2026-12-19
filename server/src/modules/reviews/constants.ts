@@ -23,39 +23,4 @@ export const INTENT_AUTH_HOSTS = ['notion.so', 'notion.site', 'atlassian.net', '
 // ---- Smart diff (file roles) ------------------------------------------------
 export const SMART_DIFF_ROLE_ORDER = ['core', 'tests', 'wiring', 'docs', 'boilerplate'] as const;
 
-/** First match wins, in this order; anything unmatched is `core`. */
-export const SMART_DIFF_RULES: { role: 'boilerplate' | 'tests' | 'wiring' | 'docs'; re: RegExp[] }[] = [
-  {
-    role: 'boilerplate',
-    re: [
-      /\.lock$/,
-      /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$/,
-      /(^|\/)(dist|build)\//,
-      /(^|\/)__snapshots__\//,
-      /\.snap$/,
-      /\.generated\./,
-      /\.min\.js$/,
-      /(^|\/)package\.json$/,
-    ],
-  },
-  {
-    role: 'tests',
-    re: [/\.test\.tsx?$/, /\.spec\.ts$/, /(^|\/)(test|tests|__tests__)\//, /^e2e\//],
-  },
-  {
-    role: 'wiring',
-    re: [
-      /(^|\/)index\.(ts|js)$/,
-      /\.config\./,
-      /(^|\/)tsconfig[^/]*\.json$/,
-      /(^|\/)\.eslintrc/,
-      /(^|\/)\.env/,
-      /(^|\/)docker-compose[^/]*\.yml$/,
-      /(^|\/)\.(github|claude)\//,
-    ],
-  },
-  {
-    role: 'docs',
-    re: [/\.md$/, /(^|\/)docs\//, /(^|\/)(README|CHANGELOG)/, /(^|\/)LICENSE$/],
-  },
-];
+export { SMART_DIFF_RULES } from '@devdigest/reviewer-core';

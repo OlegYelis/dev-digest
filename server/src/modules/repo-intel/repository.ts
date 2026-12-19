@@ -458,6 +458,52 @@ export class RepoIntelRepository {
       .limit(limit);
   }
 
+  /** Every `file_rank` row's `{path, rank, hotness}` (≤ MAX_INDEXED_FILES). */
+  async getScoredPaths(
+    repoId: string,
+  ): Promise<Array<{ path: string; rank: number; hotness: number }>> {
+    return this.db
+      .select({ path: t.fileRank.filePath, rank: t.fileRank.rank, hotness: t.fileRank.hotness })
+      .from(t.fileRank)
+      .where(eq(t.fileRank.repoId, repoId));
+  }
+
+  /** Hotness + distinct importers per path in ONE query (file_rank LEFT JOIN file_edges). */
+  async getFileStatsFor(
+    repoId: string,
+    paths: string[],
+  ): Promise<Array<{ path: string; hotness: number; importers: number }>> {
+    if (paths.length === 0) return [];
+    const rows = await this.db
+      .select({
+        path: t.fileRank.filePath,
+        hotness: t.fileRank.hotness,
+        importers: sql<number>`count(distinct ${t.fileEdges.fromFile})`.mapWith(Number),
+      })
+      .from(t.fileRank)
+      .leftJoin(
+        t.fileEdges,
+        and(eq(t.fileEdges.repoId, t.fileRank.repoId), eq(t.fileEdges.toFile, t.fileRank.filePath)),
+      )
+      .where(and(eq(t.fileRank.repoId, repoId), inArray(t.fileRank.filePath, paths)))
+      .groupBy(t.fileRank.filePath, t.fileRank.hotness);
+    return rows;
+  }
+
+  /** All `file_facts.endpoints` entries for a repo, ordered by file then endpoint. */
+  async getAllEndpoints(repoId: string): Promise<Array<{ file: string; endpoint: string }>> {
+    const rows = await this.db
+      .select({ file: t.fileFacts.filePath, endpoints: t.fileFacts.endpoints })
+      .from(t.fileFacts)
+      .where(eq(t.fileFacts.repoId, repoId))
+      .orderBy(asc(t.fileFacts.filePath));
+    return rows
+      .flatMap((r) => ((r.endpoints as string[]) ?? []).map((endpoint) => ({ file: r.file, endpoint })))
+      .sort((a, b) =>
+        a.file === b.file ? (a.endpoint < b.endpoint ? -1 : a.endpoint > b.endpoint ? 1 : 0) : a.file < b.file ? -1 : 1,
+      );
+  }
+
   /** Repo-map candidates: symbols with a signature, joined to rank, ordered. */
   async getRepoMapCandidates(repoId: string): Promise<RepoMapCandidateRow[]> {
     return this.db

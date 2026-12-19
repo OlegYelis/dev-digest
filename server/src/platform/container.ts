@@ -27,6 +27,10 @@ import { ConfigError } from './errors.js';
 import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
+import type { ProjectContextReader } from '../modules/context/types.js';
+import type { BlastReader } from '../modules/blast/types.js';
+import { BlastService } from '../modules/blast/service.js';
+import { ProjectContextService } from '../modules/context/service.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { resolveFeatureModel } from '../modules/settings/feature-models.js';
 import type { FeatureModelChoice, FeatureModelId } from '@devdigest/shared';
@@ -54,6 +58,10 @@ export interface ContainerOverrides {
   /** repo-intel T3 adapters — only the indexer pipeline reads these. */
   depgraph?: DepGraph;
   tokenizer?: Tokenizer;
+  /** Project Context reader for review runs — tests may inject a stub. */
+  projectContext?: ProjectContextReader;
+  /** Blast-radius reader — tests may inject a stub. */
+  blast?: BlastReader;
   /** Skill import by URL — tests inject a canned response. */
   fetchUrl?: UrlFetcher;
 }
@@ -80,6 +88,8 @@ export class Container {
   private _repoIntel?: RepoIntel;
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
+  private _projectContext?: ProjectContextReader;
+  private _blast?: BlastReader;
   private _priceBook?: PriceBook;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
@@ -102,6 +112,20 @@ export class Container {
   /** Public-URL download with an SSRF guard (skill import by URL). */
   get fetchUrl(): UrlFetcher {
     return this.overrides.fetchUrl ?? fetchPublicUrl;
+  }
+
+  /** Attached project-context docs for review runs (Project Context module). */
+  get projectContext(): ProjectContextReader {
+    if (this.overrides.projectContext) return this.overrides.projectContext;
+    this._projectContext ??= new ProjectContextService({ db: this.db, config: this.config });
+    return this._projectContext;
+  }
+
+  /** Blast radius for a PR (shared by the blast route and the PR brief). */
+  get blast(): BlastReader {
+    if (this.overrides.blast) return this.overrides.blast;
+    this._blast ??= new BlastService(this);
+    return this._blast;
   }
 
   get agentsRepo(): AgentsRepository {

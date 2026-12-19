@@ -12,6 +12,10 @@ vi.mock("../../../../../lib/hooks/agents", () => ({
   useProviderModels: () => ({ data: [{ id: "gpt-4.1", provider: "openai" }] }),
 }));
 
+vi.mock("@/components/project-context-picker", () => ({
+  ProjectContextPicker: ({ title }: { title: string }) => <div>{title}</div>,
+}));
+
 import { AgentEditor } from "./AgentEditor";
 
 afterEach(cleanup);
@@ -66,5 +70,17 @@ describe("A2 Agent Editor (smoke)", () => {
     rerender(view({ ...AGENT, id: "ag2", name: "Perf Reviewer" }));
     expect(screen.getByDisplayValue("Perf Reviewer")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("Edited name")).toBeNull();
+  });
+
+  it("lists the tabs Config, Skills, Context in order", () => {
+    renderWithIntl(<AgentEditor agent={AGENT} tab="config" onTab={() => {}} />);
+    const names = ["Config", "Skills", "Context"];
+    const labels = screen.getAllByRole("button").map((el) => el.textContent!.trim()).filter((n) => names.includes(n));
+    expect(labels).toEqual(names);
+  });
+
+  it("renders the project context picker on the Context tab", () => {
+    renderWithIntl(<AgentEditor agent={AGENT} tab="context" onTab={() => {}} />);
+    expect(screen.getByText("Project context")).toBeInTheDocument();
   });
 });

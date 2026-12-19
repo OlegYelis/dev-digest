@@ -19,7 +19,19 @@ function looksLikeMermaid(src: string): boolean {
  * rendering — mermaid otherwise injects a "Syntax error" bomb graphic into the
  * DOM on bad input instead of throwing. Junk/unparseable input renders nothing.
  */
-export function MermaidDiagram({ chart }: { chart: string }) {
+export function MermaidDiagram({
+  chart,
+  onOpen,
+  openLabel,
+  fit,
+}: {
+  chart: string;
+  /** Scale the SVG to the container width (mermaid caps it at its natural size). */
+  fit?: boolean;
+  /** Makes the rendered diagram a button (e.g. open a larger view). */
+  onOpen?: () => void;
+  openLabel?: string;
+}) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [state, setState] = React.useState<"pending" | "ok" | "invalid">("pending");
 
@@ -44,7 +56,11 @@ export function MermaidDiagram({ chart }: { chart: string }) {
         }
         const { svg } = await mermaid.render(`dd-mermaid-${seq++}`, src);
         if (cancelled) return;
-        if (ref.current) ref.current.innerHTML = svg;
+        if (ref.current) {
+          ref.current.innerHTML = svg;
+          const el = ref.current.querySelector("svg");
+          if (fit && el) Object.assign(el.style, { maxWidth: "none", width: "100%", height: "auto" });
+        }
         setState("ok");
       } catch {
         if (!cancelled) setState("invalid");
@@ -53,7 +69,7 @@ export function MermaidDiagram({ chart }: { chart: string }) {
     return () => {
       cancelled = true;
     };
-  }, [chart]);
+  }, [chart, fit]);
 
   // Not a (valid) diagram → render nothing rather than a broken box.
   if (state === "invalid") return null;
@@ -61,7 +77,20 @@ export function MermaidDiagram({ chart }: { chart: string }) {
   return (
     <div
       ref={ref}
+      {...(onOpen && {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": openLabel,
+        onClick: onOpen,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpen();
+          }
+        },
+      })}
       style={{
+        cursor: onOpen ? "zoom-in" : undefined,
         display: state === "ok" ? "flex" : "none",
         justifyContent: "center",
         background: "var(--bg-elevated)",

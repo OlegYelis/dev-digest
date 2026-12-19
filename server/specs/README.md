@@ -1,5 +1,7 @@
 # specs — server
 
+Cross-package specs live in [`specs/`](../../specs/README.md). New specs are written by the `spec-creator` agent.
+
 Specs / acceptance criteria for the `server` package, one feature per file.
 
 - [run-cost.md](run-cost.md) — run cost (USD) + tokens on the PR list, agent-runs timeline and trace drawer.

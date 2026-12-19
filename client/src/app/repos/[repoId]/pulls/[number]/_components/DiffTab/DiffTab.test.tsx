@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord, PrFile, PrReviewComment, SmartDiffResponse } from "@devdigest/shared";
 import prReview from "../../../../../../../../messages/en/prReview.json";
+import brief from "../../../../../../../../messages/en/brief.json";
 import shell from "../../../../../../../../messages/en/shell.json";
 
 const mutate = vi.fn();
@@ -69,7 +70,7 @@ const finding = (over: Partial<FindingRecord>): FindingRecord =>
 
 function renderTab(over: Partial<React.ComponentProps<typeof DiffTab>> = {}) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+    <NextIntlClientProvider locale="en" messages={{ prReview, shell, brief }}>
       <DiffTab
         prId="pr1"
         filesCount={4}
@@ -244,5 +245,64 @@ describe("DiffTab smart diff", () => {
     for (const l of ["Core logic", "Tests", "Docs", "Boilerplate"]) {
       expect(screen.queryByText(l)).not.toBeInTheDocument();
     }
+  });
+});
+
+describe("DiffTab deep-link target", () => {
+  const scroll = vi.fn();
+  const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    cb(0);
+    return 1;
+  });
+  Element.prototype.scrollIntoView = scroll;
+  afterEach(() => scroll.mockClear());
+  void raf;
+
+  it("AC-38: opens the collapsed Boilerplate group and a collapsed card, outlines and scrolls to it", () => {
+    state.smart = SMART;
+    renderTab({ target: { path: "package-lock.json", line: null } });
+    toSmart();
+    expect(screen.getByText("package-lock.json")).toBeInTheDocument();
+    expect(document.querySelector('[data-target="true"]')).toHaveTextContent("package-lock.json");
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it("AC-39: scrolls to the rendered line row; an unrendered line falls back to the header", () => {
+    // Line 2 carries an inline finding card: the scroll target must be the line row alone, not row + card.
+    renderTab({ target: { path: "src/a.ts", line: 2 }, findings: [finding({})] });
+    expect(screen.getByText("Hardcoded secret")).toBeInTheDocument();
+    const rowCall = scroll.mock.contexts.at(-1) as HTMLElement;
+    expect(rowCall).not.toBe(document.querySelector('[data-target="true"]')!.firstElementChild);
+    expect(rowCall).toHaveTextContent("b");
+    expect(rowCall).not.toHaveTextContent("Hardcoded secret");
+    cleanup();
+    scroll.mockClear();
+    renderTab({ target: { path: "src/a.ts", line: 999 } });
+    expect(scroll.mock.contexts.at(-1)).toBe(document.querySelector('[data-target="true"]')!.firstElementChild);
+  });
+
+  it("AC-40: toggling the order keeps the target outlined", () => {
+    state.smart = SMART;
+    renderTab({ target: { path: "src/a.ts", line: null } });
+    // A deep link opens in smart order, where findings are shown.
+    expect(screen.getByRole("button", { name: "Smart order" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelectorAll('[data-target="true"]')).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Original order" }));
+    expect(document.querySelectorAll('[data-target="true"]')).toHaveLength(1);
+    toSmart();
+    expect(document.querySelectorAll('[data-target="true"]')).toHaveLength(1);
+  });
+
+  it("AC-44/FM12: a file outside the diff gives no target and a muted message", () => {
+    renderTab({ target: { path: "nope.ts", line: 1 } });
+    expect(document.querySelector('[data-target="true"]')).toBeNull();
+    expect(screen.getByText("File not in this PR's diff: nope.ts")).toBeInTheDocument();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("no target: nothing is outlined or scrolled", () => {
+    renderTab();
+    expect(document.querySelector('[data-target="true"]')).toBeNull();
+    expect(scroll).not.toHaveBeenCalled();
   });
 });

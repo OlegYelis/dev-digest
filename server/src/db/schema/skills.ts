@@ -1,8 +1,11 @@
-import { pgTable, uuid, text, integer, boolean, jsonb, primaryKey } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, uuid, text, integer, boolean, jsonb, primaryKey, check } from 'drizzle-orm/pg-core';
 import { now } from './_shared';
 import { workspaces } from './core';
 
-export const skills = pgTable('skills', {
+export const skills = pgTable(
+  'skills',
+  {
   id: uuid('id').primaryKey().defaultRandom(),
   workspaceId: uuid('workspace_id')
     .notNull()
@@ -18,7 +21,13 @@ export const skills = pgTable('skills', {
   version: integer('version').notNull().default(1),
   evidenceFiles: jsonb('evidence_files').$type<string[]>(),
   createdAt: now(),
-});
+  /** Ordered repo-relative Markdown paths attached as project context (≤50). Not versioned. */
+  contextPaths: text('context_paths').array().notNull().default(sql`'{}'::text[]`),
+  },
+  (t) => ({
+    contextPathsMax: check('skills_context_paths_max', sql`cardinality(${t.contextPaths}) <= 50`),
+  }),
+);
 
 export const skillVersions = pgTable(
   'skill_versions',

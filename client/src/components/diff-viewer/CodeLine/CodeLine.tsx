@@ -21,6 +21,7 @@ export function CodeLine({
   commenting,
   findings,
   findingApi,
+  lineRef,
 }: {
   ln: Line;
   path: string;
@@ -28,6 +29,8 @@ export function CodeLine({
   commenting?: DiffCommentApi;
   findings?: FindingRecord[];
   findingApi?: DiffFindingApi;
+  /** The line row only (not its threads/cards) — the deep-link scroll target. */
+  lineRef?: React.Ref<HTMLDivElement>;
 }) {
   const t = useTranslations("shell");
   const [closed, setClosed] = React.useState<Set<string>>(() => new Set());
@@ -55,7 +58,7 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={{ ...lineRowFor(ln.kind), ...(marker ? findingBarFor(SEV[marker].c) : null) }}>
+      <div ref={lineRef} style={{ ...lineRowFor(ln.kind), ...(marker ? findingBarFor(SEV[marker].c) : null) }}>
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button

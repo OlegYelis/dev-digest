@@ -78,12 +78,20 @@ flowchart TB
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
   end
+  subgraph Context["Project Context"]
+    context["context<br/>/repos/:repoId/context · /context/reindex · /context/doc (GET|PUT|DELETE)<br/>/agents/:id/context · /skills/:id/context (GET|PUT)"]
+  end
+  subgraph Onb["Onboarding"]
+    onboarding["onboarding<br/>/repos/:repoId/onboarding (GET) · /onboarding/generate (POST; 404 · 409 no_checkout|in_progress)"]
+  end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
     workspace["workspace<br/>/workspace"]
   end
   HEALTH["/health (liveness) · /health/ready (DB ping → 200/503)"]
 ```
+
+Onboarding Generator deep-dive: [docs/onboarding.md](docs/onboarding.md).
 
 ## Environment
 
@@ -98,6 +106,7 @@ flowchart TB
 | `EMBEDDINGS_ENABLED` | `false` | memory/RAG embeddings (OpenAI); off → **zero** OpenAI calls |
 | `REPO_INTEL_ENABLED` | `true` | repo skeleton + callers in the prompt; `false` → ripgrep-only |
 | `DEVDIGEST_CLONE_DIR` | `./clones` | imported-repo checkouts (git-ignored) |
+| `PROJECT_CONTEXT_GLOBS` | `**/{specs,docs,insights}/**/*.md` | comma-separated globs of Markdown docs discovered in a repo checkout for Project Context |
 | `LOG_LEVEL` | `info` (`silent` in test) | pino level |
 | `NODE_ENV` | `development` | `test` → silent logs + global rate-limit disabled |
 

@@ -77,6 +77,8 @@ import {
   TrendingUp,
   TrendingDown,
   Workflow,
+  ZoomIn,
+  ZoomOut,
   PanelRight,
   CornerDownRight,
   type LucideIcon,
@@ -160,6 +162,8 @@ export const Icon = {
   TrendingUp,
   TrendingDown,
   Workflow,
+  ZoomIn,
+  ZoomOut,
   PanelRight,
   CornerDownRight,
 } satisfies Record<string, LucideIcon>;

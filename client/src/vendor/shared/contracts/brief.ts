@@ -148,10 +148,44 @@ export const SmartDiff = z.object({
 export type SmartDiff = z.infer<typeof SmartDiff>;
 
 // ---- Composed PR Brief (pr_brief.json) ----
+export const ReviewFocusItem = z.object({
+  file: z.string().min(1),
+  line: z.number().int().positive(),
+  reason: z.string().trim().min(1).max(200),
+});
+export type ReviewFocusItem = z.infer<typeof ReviewFocusItem>;
+
+export const BriefMissingInput = z.object({
+  input: z.enum(['intent', 'blast', 'issue', 'doc']),
+  ref: z.string().optional(),
+  /** Free string so the server can add reasons without a contract change. */
+  reason: z.string(),
+});
+export type BriefMissingInput = z.infer<typeof BriefMissingInput>;
+
 export const PrBrief = z.object({
-  intent: Intent,
-  blast: BlastRadius,
+  summary: z.string().trim().min(1).max(800),
   risks: Risks,
-  history: PrHistory,
+  review_focus: z.array(ReviewFocusItem),
+  intent: Intent.optional(),
+  blast: BlastRadius.optional(),
+  history: PrHistory.optional(),
 });
 export type PrBrief = z.infer<typeof PrBrief>;
+
+/** pr_brief.json shape. */
+export const PrBriefStored = PrBrief.extend({
+  head_sha: z.string(),
+  generated_at: z.string(),
+  provider: z.string(),
+  model: z.string(),
+  missing: z.array(BriefMissingInput),
+});
+export type PrBriefStored = z.infer<typeof PrBriefStored>;
+
+/** GET/POST /pulls/:id/brief response (GET may return null). */
+export const PrBriefRecord = PrBriefStored.extend({
+  pr_id: z.string(),
+  stale: z.boolean(),
+});
+export type PrBriefRecord = z.infer<typeof PrBriefRecord>;

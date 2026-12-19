@@ -32,6 +32,8 @@ export type {
 } from "@devdigest/shared";
 
 export type { Review, Finding, Severity, Verdict } from "@devdigest/shared";
+export type { Onboarding, OnboardingSection, OnboardingFile, OnboardingStatus } from "@devdigest/shared";
+export type { PrBriefRecord, ReviewFocusItem, BriefMissingInput, Risk } from "@devdigest/shared";
 export type { PrBrief, SmartDiff, BlastRadius, PrHistory, PrHistoryItem } from "@devdigest/shared";
 export type { Skill, SkillType, SkillSource, SkillVersion, SkillStats, SkillImportPreview } from "@devdigest/shared";
 

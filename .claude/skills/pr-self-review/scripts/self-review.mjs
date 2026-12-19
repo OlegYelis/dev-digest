@@ -49,7 +49,7 @@ export const ROUTES = [
 ];
 
 // Skills that exist in .claude/skills but do not review code.
-export const EXCLUDED_SKILLS = ['mermaid-diagram', 'engineering-insights', 'pr-self-review'];
+export const EXCLUDED_SKILLS = ['mermaid-diagram', 'engineering-insights', 'pr-self-review', 'sdd'];
 
 // Never routed and not reported as "unrouted": docs, generated or runtime files.
 const IGNORE = [/\.md$/, /^server\/clones\//, /^server\/src\/db\/migrations\//, /(^|\/)(pnpm-lock\.yaml|package-lock\.json)$/, /\.tsbuildinfo$/, /(^|\/)node_modules\//];

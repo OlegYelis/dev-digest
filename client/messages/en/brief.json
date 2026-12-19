@@ -3,7 +3,8 @@
     "intent": "Intent",
     "blast": "Blast radius",
     "risks": "Risks",
-    "history": "PR history"
+    "history": "PR history",
+    "brief": "PR Brief"
   },
   "intent": {
     "inScope": "In scope",
@@ -34,5 +35,46 @@
     "blame": "blame",
     "noHistory": "No history available for this line.",
     "noCommits": "No commits found for this line."
-  }
+  },
+  "generate": "Generate brief",
+  "generating": "Generating…",
+  "refresh": "Refresh brief",
+  "reviewFocus": {
+    "title": "Review focus — read these first",
+    "empty": "No specific lines to read first.",
+    "open": "Open {target} in Files changed"
+  },
+  "missing": {
+    "line": "Generated without: {list}",
+    "input": {
+      "intent": "Intent",
+      "blast": "Blast radius",
+      "issue": "Issue {ref}",
+      "doc": "Doc {ref}"
+    },
+    "reason": {
+      "not_detected": "not detected",
+      "outdated": "outdated",
+      "no_data": "no index",
+      "flag_off": "feature off",
+      "index_failed": "index failed",
+      "repo_too_large": "repo too large",
+      "github_not_configured": "GitHub not configured",
+      "not_found_or_forbidden": "not found or forbidden",
+      "timeout": "timed out",
+      "over_budget": "over budget",
+      "no_checkout": "no checkout",
+      "not found": "not found",
+      "refused": "refused",
+      "empty": "empty",
+      "unavailable": "unavailable"
+    }
+  },
+  "risk": {
+    "expand": "Expand risk",
+    "collapse": "Collapse risk",
+    "openRef": "Open {target} in Files changed"
+  },
+  "notInDiff": "File not in this PR's diff: {path}",
+  "error": "Could not generate the brief: {message}"
 }

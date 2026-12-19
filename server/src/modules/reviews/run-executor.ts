@@ -1,5 +1,5 @@
 import type { Container } from '../../platform/container.js';
-import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
+import { PROJECT_CONTEXT_LIMITS, type Provider, type Review, type RunTrace, type UnifiedDiff } from '@devdigest/shared';
 import { reviewPullRequest, countBlockers, scanForInjection, renderIntent, describePromptSections } from '@devdigest/reviewer-core';
 import { createHash, randomUUID } from 'node:crypto';
 import { RunLogger } from '../../platform/run-logger.js';
@@ -7,7 +7,7 @@ import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
-import { taskLine } from './helpers.js';
+import { taskLine, resolveRunDocPaths, budgetProjectContext } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 import type { IntentService } from './intent.js';
 import { toIntentDto } from './helpers.js';
@@ -227,7 +227,12 @@ export class ReviewRunExecutor {
 
       const task = taskLine(pull) + rankNote;
 
-      const skills = await this.loadSkills(agent.id, runId, runLog);
+      const { blocks: skills, contextPaths: skillContextPaths } = await this.loadSkills(agent.id, runId, runLog);
+      const projectContext = await this.loadProjectContext(
+        repo,
+        resolveRunDocPaths(agent.contextPaths, skillContextPaths),
+        runLog,
+      );
 
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
@@ -248,6 +253,10 @@ export class ReviewRunExecutor {
         ...(repoMap ? { repoMap } : {}),
         // S9 — omitted when empty so the prompt stays byte-identical.
         ...(skills.length ? { skills } : {}),
+        // Project Context — omitted when nothing was injected (prompt unchanged).
+        ...(projectContext.injected.length
+          ? { specs: projectContext.injected.map(({ path, content }) => ({ path, content })) }
+          : {}),
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
@@ -349,7 +358,8 @@ export class ReviewRunExecutor {
         })),
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: projectContext.injected.map((d) => d.path),
+        specs_missing: projectContext.missing,
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
@@ -390,7 +400,11 @@ export class ReviewRunExecutor {
    * Logs one `Skills:` line and records `agent_run_skills` right away, so failed
    * or cancelled runs still count as "pulled". Returns [] when there are none.
    */
-  private async loadSkills(agentId: string, runId: string, runLog: RunLogger): Promise<string[]> {
+  private async loadSkills(
+    agentId: string,
+    runId: string,
+    runLog: RunLogger,
+  ): Promise<{ blocks: string[]; contextPaths: string[][] }> {
     // Checked in the agent's Skills tab AND globally enabled.
     const checked = (await this.agents.linkedSkills(agentId))
       .filter((l) => l.enabled && l.skill.enabled)
@@ -399,7 +413,7 @@ export class ReviewRunExecutor {
     const flagged = checked.filter((s) => scanForInjection(s.name, s.description, s.body).length);
     if (flagged.length) runLog.info(`Skills blocked (injection detected): ${flagged.map((s) => s.name).join(', ')}`);
     const enabled = checked.filter((s) => !flagged.includes(s));
-    if (enabled.length === 0) return [];
+    if (enabled.length === 0) return { blocks: [], contextPaths: [] };
     const blocks = enabled.map((s) => `### Skill: ${s.name}\n${s.description}\n\n${s.body}`);
     const data = enabled.map((s, i) => ({
       id: s.id,
@@ -415,7 +429,52 @@ export class ReviewRunExecutor {
       runId,
       enabled.map((s, order) => ({ skillId: s.id, skillVersion: s.version, order })),
     );
-    return blocks;
+    return { blocks, contextPaths: enabled.map((s) => s.contextPaths) };
+  }
+
+  /**
+   * Read the attached project-context docs, apply the size caps, and log what
+   * was injected / skipped (paths and sizes only — never document text).
+   */
+  private async loadProjectContext(
+    repo: typeof schema.repos.$inferSelect,
+    paths: string[],
+    runLog: RunLogger,
+  ): Promise<{ injected: { path: string; content: string; edited: boolean }[]; missing: string[] }> {
+    const none = { injected: [], missing: [] };
+    if (paths.length === 0) return none;
+    let reads;
+    try {
+      reads = await this.container.projectContext.readForRun({ id: repo.id, clonePath: repo.clonePath }, paths);
+    } catch {
+      // Never fail the run on an enrichment; AC-52: every attempted path not injected is "missing". No error text (NFR-7).
+      runLog.info('Project context unavailable — could not read documents');
+      return { injected: [], missing: paths };
+    }
+    if (reads.some((r) => r.status === 'no_checkout')) {
+      runLog.info('Project context unavailable — repository has no checkout');
+      return none;
+    }
+    const ok = reads.flatMap((r) => (r.status === 'ok' ? [{ path: r.path, content: r.content, edited: r.edited }] : []));
+    const { injected, missing: overCap, notes } = budgetProjectContext(ok, PROJECT_CONTEXT_LIMITS);
+    const overCapPaths = new Set(overCap.map((m) => m.path));
+    const missing: string[] = [];
+    for (const r of reads) {
+      if (r.status === 'skipped') {
+        runLog.info(`Project context: skipped ${r.path} (${r.reason})`);
+        missing.push(r.path);
+      } else if (r.status === 'ok' && overCapPaths.has(r.path)) {
+        runLog.info(`Project context: skipped ${r.path} (over total cap)`);
+        missing.push(r.path);
+      }
+    }
+    for (const n of notes) runLog.info(n);
+    if (injected.length) {
+      const tok = (c: string) => Math.ceil(c.length / 4);
+      const items = injected.map((d) => `${d.path}${d.edited ? ' (edited)' : ''} (~${tok(d.content)} tokens)`);
+      runLog.info(`Project context: ${items.join(', ')} (~${injected.reduce((n, d) => n + tok(d.content), 0)} tokens)`);
+    }
+    return { injected, missing };
   }
 
   /**
@@ -532,6 +591,7 @@ export class ReviewRunExecutor {
       raw_output: '',
       memory_pulled: [],
       specs_read: [],
+      specs_missing: [],
       log: this.container.runBus.buffer(runId).map((e) => ({ t: e.t, kind: e.kind, msg: e.msg })),
     };
   }

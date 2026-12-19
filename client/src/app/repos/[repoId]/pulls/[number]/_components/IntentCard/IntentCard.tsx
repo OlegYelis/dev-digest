@@ -33,7 +33,14 @@ function Scope({ label, items, positive }: { label: string; items: string[]; pos
 }
 
 /** Overview INTENT card: detected intent + scope + risk areas, with (re-)detect. */
-export function IntentCard({ prId }: { prId: string | null | undefined }) {
+export function IntentCard({
+  prId,
+  riskAreas,
+}: {
+  prId: string | null | undefined;
+  /** Replaces the label-only risk chips (the PR Brief's risks); the divider stays here. */
+  riskAreas?: React.ReactNode;
+}) {
   const t = useTranslations("brief");
   const { data: rec, isLoading } = usePrIntent(prId);
   const detect = useDetectIntent(prId);
@@ -72,7 +79,7 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
             <Scope positive label={t("intent.inScope")} items={rec.in_scope} />
             <Scope label={t("intent.outOfScope")} items={rec.out_of_scope} />
           </div>
-          {rec.risk_areas.length > 0 && (
+          {!riskAreas && rec.risk_areas.length > 0 && (
             <>
               <div style={s.divider} />
               <SectionLabel icon="AlertTriangle">{t("intent.riskAreas")}</SectionLabel>
@@ -89,6 +96,12 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
               </div>
             </>
           )}
+        </>
+      )}
+      {riskAreas && (
+        <>
+          <div style={s.divider} />
+          {riskAreas}
         </>
       )}
       {/* Secondary action: muted, at the very bottom of the card after all content. */}

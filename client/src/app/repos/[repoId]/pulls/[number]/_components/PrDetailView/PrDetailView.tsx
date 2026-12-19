@@ -28,6 +28,8 @@ import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
 import RunTraceDrawer from "../RunTraceDrawer";
+import { parseTarget } from "../DiffTab/helpers";
+import { targetHref } from "./helpers";
 import { useRefetchWhenRunsSettle } from "./useRefetchWhenRunsSettle";
 import { s } from "./styles";
 
@@ -64,7 +66,17 @@ export function PrDetailView() {
     else sp.set(key, val);
     router.replace(`/repos/${repoId}/pulls/${number}${sp.toString() ? `?${sp.toString()}` : ""}`);
   };
-  const setTab = (tb: string) => setParam("tab", tb);
+  const setTab = (tb: string) => {
+    const sp = new URLSearchParams(search.toString());
+    sp.set("tab", tb);
+    sp.delete("file");
+    sp.delete("line");
+    router.replace(`/repos/${repoId}/pulls/${number}?${sp.toString()}`);
+  };
+  // Brief pointers: push (not replace) so Back returns to Overview.
+  const openTarget = (path: string, line: number | null) =>
+    router.push(targetHref(repoId, number, search.toString(), path, line));
+  const target = parseTarget(search.get("file"), search.get("line"));
 
   // Reviews come newest-first; each is its own run (grouped into accordions).
   const runs = reviews ?? [];
@@ -137,6 +149,7 @@ export function PrDetailView() {
             repoId={repoId}
             repoFullName={repoFullName}
             headSha={pr.head_sha}
+            onOpenTarget={openTarget}
           />}
 
         {tab === "findings" && (
@@ -177,6 +190,7 @@ export function PrDetailView() {
             deletions={pr.deletions}
             repoFullName={repoFullName}
             headSha={pr.head_sha}
+            target={target ?? undefined}
           />
         )}
       </div>

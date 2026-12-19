@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { DiffLine } from "../../helpers";
+import type { DiffLine } from "./helpers";
 
 const LINE_COLOR: Record<DiffLine["kind"], { color: string; bg: string }> = {
   add: { color: "var(--ok)", bg: "var(--ok-bg)" },
@@ -7,7 +7,7 @@ const LINE_COLOR: Record<DiffLine["kind"], { color: string; bg: string }> = {
   same: { color: "var(--text-secondary)", bg: "transparent" },
 };
 
-/** Co-located styles for VersionDiffModal. */
+/** Co-located styles for LineDiff. */
 export const s = {
   body: { padding: "12px 0", fontSize: 13, lineHeight: "20px" } satisfies CSSProperties,
   line: (kind: DiffLine["kind"]): CSSProperties => ({

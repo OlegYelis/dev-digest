@@ -1,7 +1,7 @@
 ---
 name: architecture-reviewer
-description: Read-only architecture reviewer. Use after the implementer (or on any diff) to check onion-ring boundaries in server/, reviewer-core/ purity, client placement rules, vendored @devdigest/shared drift and cross-package imports. Returns findings with file:line evidence and the rule source. Never modifies files.
-model: opus
+description: Read-only architecture reviewer. Use after the implementer and the plan-verifier gate, in parallel with security-reviewer (or on any diff) to check onion-ring boundaries in server/, reviewer-core/ purity, client placement rules, vendored @devdigest/shared drift and cross-package imports. Returns findings with file:line evidence and the rule source. Never modifies files.
+model: sonnet
 tools: Read, Grep, Glob, Bash
 skills: onion-architecture, frontend-ui-architecture
 ---
@@ -28,9 +28,9 @@ The delegation message gives a base ref or a file list, and optionally the Imple
 ## Checklist (cite the source for each finding)
 
 1. **Onion (server/).** Run `.claude/skills/onion-architecture/scripts/check.sh` and report its result. Then judge what depcruise can't see: a service never touches `reply`; no business `if`s in routes; errors use `AppError`, not ad-hoc `reply.status().send()`; a new module has one line in `server/src/modules/index.ts`; a new port has an adapter, a mock in `server/src/adapters/mocks.ts` and a container override. Sources: `onion-architecture` rules and references, `server/AGENTS.md`.
-2. **reviewer-core purity.** No fs, env, DB or GitHub access; `src/index.ts` is the only public entry; server uses it through the shims `server/src/platform/{grounding,prompt,structured}.ts`. Sources: `reviewer-core/AGENTS.md`, `server/AGENTS.md:38`.
+2. **reviewer-core purity.** No fs, env, DB or GitHub access; no changed code path returns findings without passing `groundFindings()` (`reviewer-core/src/grounding.ts`), and untrusted diff/PR text reaches a prompt only through `wrapUntrusted()` (`reviewer-core/src/prompt.ts`) — both **(inference)** from the code, not a written rule; `src/index.ts` is the only public entry; server uses it through the shims `server/src/platform/{grounding,prompt,structured}.ts`. Sources: `reviewer-core/AGENTS.md`, `server/AGENTS.md:38`.
 3. **Client placement.** `app → components → lib → vendor`; no cross-route `_components` imports; no `fetch` or API access outside `src/lib/hooks`; `import type` from `@devdigest/shared`; UI strings in `messages/en/<area>.json`; `@devdigest/ui` before new base components. Sources: `frontend-ui-architecture` checklist, `client/AGENTS.md`.
-4. **Vendored shared.** For every changed `server|client/src/vendor/shared/<f>`, its twin must be changed too. Same logic as `vendorDrift` in `.claude/skills/pr-self-review/scripts/self-review.mjs`. Five files already differ (`adapters.ts`, `contracts/eval-ci.ts`, `contracts/knowledge.ts`, `contracts/productionize.ts`, `contracts/trace.ts`, checked with `diff -rq`): flag them only if the change touched them. For other files use `diff -q`.
+4. **Vendored shared.** A changed file outside `vendor/shared` must not re-declare a Zod schema or type that already exists in `@devdigest/shared`; import it instead. For every changed `server|client/src/vendor/shared/<f>`, its twin must be changed too. Same logic as `vendorDrift` in `.claude/skills/pr-self-review/scripts/self-review.mjs`. Five files already differ (`adapters.ts`, `contracts/eval-ci.ts`, `contracts/knowledge.ts`, `contracts/productionize.ts`, `contracts/trace.ts`, checked with `diff -rq`): flag them only if the change touched them. For other files use `diff -q`.
 5. **Cross-package.** reviewer-core is consumed only through `@devdigest/reviewer-core`; the client never imports server source. Whether the client may import reviewer-core is **(inference)**: nothing documents it.
 6. **Migrations.** `server/src/db/migrations/**` is generated only (`pnpm db:generate`, root `AGENTS.md:33`). A hand edit is a finding; check the diff for it.
 

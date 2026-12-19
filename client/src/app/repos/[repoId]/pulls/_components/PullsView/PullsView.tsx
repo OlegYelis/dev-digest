@@ -21,6 +21,7 @@ import { pullCounts, visiblePulls } from "../../helpers";
 import { s } from "../../styles";
 import { PRRow } from "../PRRow";
 import { FilterBar } from "../FilterBar";
+import { StartHereCallout } from "../StartHereCallout";
 
 export function PullsView() {
   const t = useTranslations("prReview");
@@ -72,6 +73,8 @@ export function PullsView() {
           <AutoTriggerStatus on={false} />
         </div>
       </div>
+
+      <StartHereCallout repoId={repoId} />
 
       <div style={s.tableCard}>
         <FilterBar

@@ -7,19 +7,24 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { Button, Modal } from "@devdigest/ui";
+import { Button, Modal, type IconName } from "@devdigest/ui";
 import { s } from "./styles";
 
 export function ConfirmDeleteModal({
   title,
   body,
   pending,
+  confirmLabel,
+  confirmIcon = "Trash",
   onConfirm,
   onClose,
 }: {
   title: string;
   body: React.ReactNode;
   pending?: boolean;
+  /** Confirm button text; defaults to "Delete". */
+  confirmLabel?: string;
+  confirmIcon?: IconName;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -35,8 +40,8 @@ export function ConfirmDeleteModal({
             <Button kind="ghost" onClick={onClose} disabled={pending}>
               {t("actions.cancel")}
             </Button>
-            <Button kind="danger" icon="Trash" onClick={onConfirm} disabled={pending}>
-              {pending ? t("states.deleting") : t("actions.delete")}
+            <Button kind="danger" icon={confirmIcon} onClick={onConfirm} disabled={pending}>
+              {pending ? t("states.deleting") : confirmLabel ?? t("actions.delete")}
             </Button>
           </div>
         }
