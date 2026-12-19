@@ -142,7 +142,8 @@
   },
   "context": {
     "title": "Project context to use",
-    "hint": "Any agent using this skill inherits these documents."
+    "hint": "Any agent using this skill inherits these documents. Order matters — they follow the agent's own documents in the assembled `## Project context` block, in this order; later docs are dropped first if the context gets too large.",
+    "serializesAs": "Serializes as"
   },
   "config": {
     "title": "Configuration",

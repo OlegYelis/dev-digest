@@ -50,7 +50,13 @@ describe("skill ContextTab", () => {
   it("R40: shows the '1 of 2 attached' badge and the inheritance hint", async () => {
     renderTab();
     expect(await screen.findByText("1 of 2 attached")).toBeInTheDocument();
-    expect(screen.getByText("Any agent using this skill inherits these documents.")).toBeInTheDocument();
+    expect(screen.getByText("Any agent using this skill inherits these documents. Order matters — they follow the agent's own documents in the assembled `## Project context` block, in this order; later docs are dropped first if the context gets too large.")).toBeInTheDocument();
+  });
+
+  it("R40: SERIALIZES AS block shows attached docs grouped by type", async () => {
+    renderTab();
+    const block = await screen.findByRole("region", { name: "Serializes as" });
+    expect(block.querySelector("pre")?.textContent).toBe("## Project specifications\n- specs/public-api.md");
   });
 
   it("R41: toggling a document PUTs to /skills/:id/context", async () => {
