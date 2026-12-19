@@ -1,6 +1,6 @@
 ---
 name: unit-testing
-version: "1.2.0"
+version: "1.3.0"
 description: "Rules for plain vitest unit tests (*.test.ts) in DevDigest server/, reviewer-core/ and client/: a fixed clock, cleanup after every test, mocking only I/O boundaries, the LLM through the fake provider, no snapshots of dynamic output, and a comment stating the expected behaviour before every assertion. Use whenever you write, extend or review a *.test.ts file — even if the user only says 'add a test for X'. Not for *.it.test.ts (DB), component *.test.tsx or e2e flows."
 ---
 
@@ -24,12 +24,19 @@ beforeEach(() => {
 Every resource a test opens has its cleanup in `afterEach` / `afterAll`: fake timers, spies and mocks, env changes, containers, temp dirs.
 
 ```ts
-afterEach(() => {
+let dir: string;
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'dd-'));
+});
+afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  await rm(dir, { recursive: true, force: true });
 });
 ```
+
+A temp dir comes from `mkdtemp` (`node:fs/promises`) and is removed with `rm` in `afterEach`; don't invent a temp-dir helper, the repo has none.
 
 ## 3. Mock only I/O boundaries
 
