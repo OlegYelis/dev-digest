@@ -72,6 +72,21 @@ function puts() {
 }
 
 describe("ProjectContextPicker", () => {
+  it("warns only when attached tokens exceed 8000", async () => {
+    renderPicker();
+    await screen.findByText("≈ 317 tokens");
+    expect(screen.queryByText(/large context/)).toBeNull();
+    cleanup();
+    DOCS[0]!.tokens = 8000;
+    try {
+      renderPicker();
+      await screen.findByText("≈ 8197 tokens");
+      expect(screen.getByText("· large context (over 8000 tokens)")).toBeInTheDocument();
+    } finally {
+      DOCS[0]!.tokens = 120;
+    }
+  });
+
   it("renders badge, attached-first rows, accessible names, token footer; filter keeps badge counts", async () => {
     renderPicker();
     expect(await screen.findByText("2 of 4 attached")).toBeInTheDocument();

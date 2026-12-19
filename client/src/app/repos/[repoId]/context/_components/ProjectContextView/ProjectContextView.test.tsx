@@ -104,6 +104,16 @@ describe("ProjectContextView", () => {
     expect(calls("POST")).toHaveLength(1);
   });
 
+  it("shows new document / folder / upload as disabled toolbar stubs", async () => {
+    renderView();
+    await screen.findByRole("heading", { name: "Title" });
+    for (const name of ["New document", "New folder", "Upload"]) {
+      const btn = screen.getByRole("button", { name }) as HTMLButtonElement;
+      expect(btn.disabled).toBe(true);
+      expect(btn.title).toBe(`${name} — not available yet`);
+    }
+  });
+
   it("shows the cap note at 1000 documents", async () => {
     list = Array.from({ length: 1000 }, (_, i) => ({ path: `docs/f${i}.md`, type: "docs", tokens: 1 }));
     renderView();

@@ -9,3 +9,6 @@ export const DOC_TYPE_COLORS: Record<ContextDocType, { color: string; bg: string
   docs: { color: "var(--ok)", bg: "var(--ok-bg)" },
   insights: { color: "var(--warn)", bg: "var(--warn-bg)" },
 };
+
+/** Attached-token sum above which the picker warns that the context is getting large. */
+export const TOKEN_WARN_THRESHOLD = 8000;

@@ -30,10 +30,17 @@
     "previewLabel": "Preview {path}",
     "notFound": "not found",
     "tokens": "≈ {tokens} tokens",
+    "tokensWarn": "· large context (over {max} tokens)",
     "usedBy": "Used by {n, plural, one {# agent} other {# agents}}",
     "attach": "Attached"
   },
   "rescan": "Rescan",
+  "toolbar": {
+    "newDoc": "New document",
+    "newFolder": "New folder",
+    "upload": "Upload",
+    "unavailable": "{action} — not available yet"
+  },
   "edited": "edited",
   "footer": "● {n, plural, one {# document} other {# documents}} · ≈ {tokens} tokens total · refreshed {ago}",
   "capNote": "Showing the first {max} documents.",

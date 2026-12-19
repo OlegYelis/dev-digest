@@ -10,10 +10,12 @@ export const s = {
   } satisfies CSSProperties,
   header: {
     display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 8,
     padding: "16px 16px 8px",
   } satisfies CSSProperties,
+  toolbar: { display: "flex", alignItems: "center", gap: 2 } satisfies CSSProperties,
   title: {
     fontSize: 11,
     fontWeight: 600,

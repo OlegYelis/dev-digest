@@ -9,6 +9,12 @@ import { splitPath } from "@/components/project-context-picker";
 import { capReached, topFolder, totalTokens } from "../../helpers";
 import { s } from "./styles";
 
+const STUBS = [
+  ["Plus", "newDoc"],
+  ["Folder", "newFolder"],
+  ["Upload", "upload"],
+] as const;
+
 export function DocList({
   docs,
   selected,
@@ -31,7 +37,13 @@ export function DocList({
     <div style={s.pane}>
       <div style={s.header}>
         <span style={s.title}>{t("title")}</span>
-        <Button kind="ghost" size="sm" icon="RefreshCw" loading={rescanning} onClick={onRescan} aria-label={t("rescan")} />
+        <div style={s.toolbar}>
+          {/* Design toolbar; new file / folder / upload are out of scope (spec D-1), so they are disabled stubs. */}
+          {STUBS.map(([icon, key]) => (
+            <Button key={key} kind="ghost" size="sm" icon={icon} disabled aria-label={t(`toolbar.${key}`)} title={t("toolbar.unavailable", { action: t(`toolbar.${key}`) })} />
+          ))}
+          <Button kind="ghost" size="sm" icon="RefreshCw" loading={rescanning} onClick={onRescan} aria-label={t("rescan")} title={t("rescan")} />
+        </div>
       </div>
       <div style={s.list}>
         {docs.map((d) => {

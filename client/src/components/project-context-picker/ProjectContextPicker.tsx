@@ -9,7 +9,7 @@ import { Badge, Button, Checkbox, EmptyState, ErrorState, Icon, Skeleton } from 
 import { useActiveRepo } from "@/lib/repo-context";
 import { useContextAttachments, useContextFiles, useSetContextAttachments } from "@/lib/hooks/core";
 import { DocPreviewDrawer } from "./_components/DocPreviewDrawer";
-import { DOC_TYPE_COLORS } from "./constants";
+import { DOC_TYPE_COLORS, TOKEN_WARN_THRESHOLD } from "./constants";
 import { attachedTokens, buildRows, filterRows, move, shift, splitPath, toggle } from "./helpers";
 import { s } from "./styles";
 
@@ -70,6 +70,8 @@ export function ProjectContextPicker({
   const paths = attachments.data?.paths ?? [];
   const rows = buildRows(files.data ?? [], paths);
   const attachedCount = rows.filter((r) => r.attached).length;
+  const tokens = attachedTokens(rows);
+  const overBudget = tokens > TOKEN_WARN_THRESHOLD;
   const save = (next: string[]) => {
     if (next.length !== paths.length || next.some((p, i) => p !== paths[i])) setAttachments.mutate(next);
   };
@@ -84,8 +86,10 @@ export function ProjectContextPicker({
             total: rows.length,
           })}
         </Badge>
-        <span style={s.tokens} className="mono">
-          {t("picker.tokens", { tokens: attachedTokens(rows) })}
+        <span style={overBudget ? s.tokensWarn : s.tokens} className="mono">
+          {overBudget && <Icon.AlertTriangle size={13} aria-hidden />}
+          {t("picker.tokens", { tokens })}
+          {overBudget && <span>{t("picker.tokensWarn", { max: TOKEN_WARN_THRESHOLD })}</span>}
         </span>
         <div style={s.filter}>
           <Icon.Search size={13} style={s.filterIcon} />

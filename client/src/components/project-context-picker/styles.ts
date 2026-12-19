@@ -52,4 +52,5 @@ export const s = {
     color: "var(--text-muted)",
   } satisfies CSSProperties,
   tokens: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  tokensWarn: { fontSize: 12, color: "var(--warn)", display: "inline-flex", alignItems: "center", gap: 4 } satisfies CSSProperties,
 } as const;
