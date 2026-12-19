@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: stale-review-age
+expected_outcome: |
+  A vitest file for staleness.ts that freezes time with fake timers and a fixed system time,
+  restores real timers after each test, covers the head-sha mismatch and the
+  just now / Nh / Nd labels, and has a one-line expected-behaviour comment before every expect.
+context:
+  scaffold_script: place-files.sh

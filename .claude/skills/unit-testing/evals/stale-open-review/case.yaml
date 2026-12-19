@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: stale-open-review
+expected_outcome: |
+  A vitest file for isReviewStale that freezes time with vi.useFakeTimers() and a fixed date via
+  vi.setSystemTime(), restores real timers in afterEach, calls the real isReviewStale without
+  mocking it, and has a comment stating the expected behaviour before every expect.
+context:
+  scaffold_script: place-files.sh
