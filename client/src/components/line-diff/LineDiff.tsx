@@ -11,10 +11,13 @@ export function LineDiff({
   oldText,
   newText,
   identicalLabel,
+  prefix = true,
 }: {
   oldText: string;
   newText: string;
   identicalLabel: string;
+  /** `+`/`-` markers before each line; off when colour alone carries the change. */
+  prefix?: boolean;
 }) {
   const lines = React.useMemo(() => lineDiff(oldText, newText), [oldText, newText]);
   const changed = lines.some((l) => l.kind !== "same");
@@ -23,7 +26,7 @@ export function LineDiff({
       {!changed && <div style={s.empty}>{identicalLabel}</div>}
       {lines.map((l, i) => (
         <div key={i} data-kind={l.kind} style={s.line(l.kind)}>
-          {PREFIX[l.kind]}
+          {prefix && PREFIX[l.kind]}
           {l.text}
         </div>
       ))}

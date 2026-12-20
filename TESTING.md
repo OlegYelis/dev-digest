@@ -74,6 +74,10 @@ cd server && pnpm exec vitest run --exclude '**/*.it.test.ts'   # unit, no Docke
 cd server && pnpm exec vitest run .it.test                      # integration, needs Docker
 cd server && pnpm test                                          # both
 
+# eval pipeline gate (keys unset): the same filter the test-gate hook runs before `git push`
+cd server && pnpm verify:l06                                    # vitest run eval-
+node --test .claude/hooks/test-gate/test-gate.test.mjs          # the hook itself, see .claude/hooks/test-gate/README.md
+
 # browser e2e (needs the full stack + agent-browser CLI)
 ./scripts/dev.sh
 npm i -g agent-browser && agent-browser install

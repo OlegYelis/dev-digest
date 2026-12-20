@@ -1,4 +1,8 @@
 {
+  "finding": {
+    "turnInto": "Turn into eval case",
+    "sourceUnavailable": "Source unavailable: the review or its diff no longer exists"
+  },
   "dashboard": {
     "defaultTitle": "Eval Dashboard",
     "loading": "Loading eval metrics…",
@@ -20,6 +24,8 @@
       "citation": "Citation"
     },
     "table": {
+      "owner": "Agent / skill",
+      "version": "Version",
       "ranAt": "Ran at",
       "recall": "Recall",
       "precision": "Precision",
@@ -28,7 +34,61 @@
       "cost": "Cost"
     },
     "pass": "pass",
-    "fail": "fail"
+    "fail": "fail",
+    "subtitleWorkspace": "Regression harness across all reviewer agents · pick an agent to see its runs",
+    "subtitleAgent": "{agent} · recall, precision and citation accuracy",
+    "runAllAgents": "Run all agents",
+    "agentsHeading": "Agents",
+    "lastRun": "Last run {when}",
+    "recentAll": "Recent runs · all agents",
+    "selected": "{count} selected",
+    "compare": "Compare",
+    "window": {
+      "7": "7 days",
+      "30": "30 days",
+      "90": "90 days"
+    },
+    "banner": "Showing the most recent run. Some cases changed since the earlier runs.",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "failed": "Failed",
+      "partial": "Partial"
+    },
+    "trendTooltip": {
+      "run": "Run {when}",
+      "recall": "Recall {value}%",
+      "precision": "Precision {value}%",
+      "citation": "Citation {value}%",
+      "noData": "No data"
+    },
+    "caseSetChanged": "Case set changed",
+    "runAllSkipped": "{count} skipped",
+    "disabled": "disabled",
+    "neverRun": "No runs yet",
+    "short": {
+      "recall": "RECALL",
+      "precision": "PREC",
+      "citation": "CITE"
+    },
+    "runAllResult": "{started, plural, one {# run started} other {# runs started}}",
+    "allAgents": "All agents",
+    "regressionHarness": "Regression harness · {runs, plural, one {# run} other {# runs}} on the {cases}-trace gold set",
+    "agentSelector": "Agent",
+    "windowSelector": "Time window",
+    "runEvalPlain": "Run eval",
+    "selectRun": "Select run {version}",
+    "alert": "{metric} dipped {pts}pts on v{version}",
+    "loadFailed": "Could not load the agent dashboard",
+    "trendEmpty": "No completed runs in this window.",
+    "tooltip": {
+      "ranAt": "Ran at {when}",
+      "model": "Model {model}",
+      "version": "Agent v{version}",
+      "dataset": "Dataset v{version}",
+      "cost": "Cost {cost}",
+      "trials": "{count, plural, one {# case} other {# cases}}"
+    }
   },
   "caseEditor": {
     "newCase": "New eval case",
@@ -42,7 +102,8 @@
     "inputLabel": "Input",
     "tabs": {
       "diff": "Diff",
-      "prMeta": "PR meta"
+      "prMeta": "PR meta",
+      "files": "Files"
     },
     "diffPlaceholder": "--- a/src/config.ts\n+++ b/src/config.ts\n@@ -10,6 +10,7 @@\n+  stripeKey: \"sk_live_...\"",
     "titleLabel": "Title",
@@ -55,15 +116,31 @@
     "invalidJson": "invalid JSON",
     "lastRunPassed": "Last run passed",
     "lastRunFailed": "Last run failed",
-    "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s"
+    "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s",
+    "subtitle": "{owner} · simulate a PR and assert the expected output",
+    "findingSkeleton": "Finding skeleton",
+    "runOnSave": "Run on save",
+    "cancel": "Cancel",
+    "filesEmpty": "No files in this diff",
+    "resultLine": "{passed, plural, one {# of # case passed} other {# of # cases passed}}",
+    "errors": {
+      "nameRequired": "Name is required",
+      "diffRequired": "Diff is required",
+      "invalidDiff": "The diff could not be parsed",
+      "invalidJson": "Expected output is not valid JSON",
+      "invalidExpected": "Expected output does not match the required shape",
+      "diffUnavailable": "The diff for this finding is unavailable"
+    }
   },
   "evalsTab": {
+    "metricsHeading": "EVAL METRICS",
+    "viewFullDashboard": "View full dashboard →",
     "metricsTitle": "Eval metrics",
     "metricsSubtitle": "Recall / Precision / Citation for this agent's eval cases",
     "casesHeading": "Eval cases",
     "newCase": "New case",
     "loadingCases": "Loading cases…",
-    "emptyCases": "No eval cases yet. Create one to assert this agent's expected findings on a sample diff.",
+    "emptyCases": "No eval cases yet. Create one to assert the expected findings on a sample diff.",
     "neverRun": "never run",
     "passed": "passed",
     "failed": "failed",
@@ -71,7 +148,22 @@
     "run": "Run",
     "running": "Running…",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "passingBadge": "{passed} / {total} passing",
+    "runAll": "Run all",
+    "expectedGot": "Expected {expected} · got {got}",
+    "emptyChip": "empty",
+    "emptyChipFull": "empty []",
+    "runAllEvals": "Run all evals",
+    "expectedFindings": "expected {expected, plural, one {# finding} other {# findings}}, got {got}",
+    "viewDashboard": "View dashboard",
+    "tracesLabel": "TRACES PASSED",
+    "tracesPassed": "{passed}/{total} traces passed",
+    "noHostTooltip": "Link this skill to an agent to run its evals",
+    "confirmDeleteTitle": "Delete eval case?",
+    "confirmDeleteBody": "\"{name}\" and its run history will be removed. This cannot be undone.",
+    "confirmDeleteConfirm": "Delete",
+    "confirmDeleteCancel": "Cancel"
   },
   "page": {
     "crumbSkillsLab": "Skills Lab",
@@ -80,5 +172,28 @@
     "crumbEvals": "Evals",
     "crumbNewCase": "New case",
     "crumbEvalCase": "Eval case"
+  },
+  "compare": {
+    "title": "Compare runs",
+    "subtitle": "{a} vs {b}",
+    "promptDiff": "Prompt diff",
+    "old": "Old",
+    "new": "New",
+    "close": "Close",
+    "promote": "Promote to agent",
+    "datasetWarning": "These runs used different case sets, so metrics are not directly comparable.",
+    "identical": "The prompts are identical.",
+    "titleVersions": "Compare runs · v{a} → v{b}",
+    "systemPromptDiff": "System prompt diff",
+    "promoteTo": "Promote v{b}",
+    "datasetWarningVersions": "These runs used different case sets (dataset v{a} and v{b}), so metrics are not directly comparable.",
+    "cost": "Cost",
+    "points": "{value}pt",
+    "subtitleGold": "Old prompt vs new — metric deltas and prompt diff on the {cases}-trace gold set",
+    "legendOld": "v{v} (old)",
+    "legendNew": "v{v} (new)"
+  },
+  "skills": {
+    "runOnEvals": "Run on evals"
   }
 }

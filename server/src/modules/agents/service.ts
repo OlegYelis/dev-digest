@@ -69,7 +69,10 @@ export class AgentsService {
 
   /** Delete an agent (and its versions/skill-links, via cascade). */
   async delete(workspaceId: string, id: string): Promise<boolean> {
-    return this.repo.deleteById(workspaceId, id);
+    const ok = await this.repo.deleteById(workspaceId, id);
+    // Eval cases/runs have no FK to the owner (polymorphic): clean up explicitly.
+    if (ok) await this.container.evalRepo.deleteByOwner(workspaceId, { kind: 'agent', id });
+    return ok;
   }
 
   async create(workspaceId: string, input: CreateAgentInput, userId?: string): Promise<Agent> {

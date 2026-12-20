@@ -33,6 +33,8 @@ export function FindingCard({
   pending,
   repoFullName,
   headSha,
+  evalSource,
+  onTurnIntoEval,
 }: {
   f: FindingRecord;
   focused?: boolean;
@@ -43,8 +45,12 @@ export function FindingCard({
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Offer "Turn into eval case" on an accepted/dismissed card; `unavailable` = review agent gone. */
+  evalSource?: "available" | "unavailable";
+  onTurnIntoEval?: () => void;
 }) {
   const t = useTranslations("prReview");
+  const te = useTranslations("eval");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
   const fileHref =
@@ -124,6 +130,18 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            {muted && evalSource && (
+              <Button
+                kind="secondary"
+                size="sm"
+                icon="FlaskConical"
+                disabled={evalSource === "unavailable"}
+                title={evalSource === "unavailable" ? te("finding.sourceUnavailable") : undefined}
+                onClick={() => onTurnIntoEval?.()}
+              >
+                {te("finding.turnInto")}
+              </Button>
+            )}
           </div>
         </div>
       )}

@@ -7,11 +7,12 @@ export interface EditorTab {
   icon: IconName;
 }
 
-/** Skill editor tabs (Evals is out of scope). */
+/** Skill editor tabs . */
 export const TABS: readonly EditorTab[] = [
   { key: "config", labelKey: "editor.tabs.config", icon: "Settings" },
   { key: "context", labelKey: "editor.tabs.context", icon: "FileText" },
   { key: "preview", labelKey: "editor.tabs.preview", icon: "Eye" },
+  { key: "evals", labelKey: "editor.tabs.evals", icon: "Play" },
   { key: "stats", labelKey: "editor.tabs.stats", icon: "BarChart" },
   { key: "versions", labelKey: "editor.tabs.versions", icon: "History" },
 ];

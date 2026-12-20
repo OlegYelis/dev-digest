@@ -11,7 +11,7 @@ export const s = {
   } satisfies CSSProperties,
   icon: { color: "var(--accent)" } satisfies CSSProperties,
   title: { fontSize: 18, fontWeight: 700 } satisfies CSSProperties,
-  actions: { marginLeft: "auto" } satisfies CSSProperties,
+  actions: { marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 } satisfies CSSProperties,
   banner: {
     display: "flex",
     alignItems: "center",

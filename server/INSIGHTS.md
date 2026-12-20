@@ -11,6 +11,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-12-19 — Eval owner delete is explicit, not FK cascade (polymorphic owner_kind/owner_id): AgentsService.delete and SkillsService.delete call container.evalRepo.deleteByOwner(ws, {kind,id}). A body schema `min(1)` (EvalCaseInput.name) answers 422 before the service's 400 `eval_case_invalid` (server/src/modules/eval/routes.ts, test/eval-api.it.test.ts)
 - 2026-12-19 — `EXCLUDED_SEGMENTS` (`.git`, `node_modules`, `.next`, `dist`, `build`) drives both the scan and `isValidDocPath`, so excluding a folder also rejects attaching docs from it; already-attached ones show as not found (src/modules/context/constants.ts › EXCLUDED_SEGMENTS).
 - 2026-12-15 — SUPERSEDES 2026-12-15 brief ranges entry — `hunkRanges` now walks hunk bodies for exact added lines (merged ranges; deletion-only anchors on the preceding new-side line, min 1) because header ranges included ~3 context lines and risk refs were whole hunks; still only numbers reach the prompt (src/modules/brief/helpers.ts › hunkRanges)
 - 2026-12-15 — Brief `line` needs line info in the prompt or the model returns line 1: `fileRows` derives changed new-side ranges from `@@` headers only (the patch body is never copied out) and `filterOutput` snaps off-range lines/ref suffixes to the nearest changed line; files without ranges stay as is (src/modules/brief/helpers.ts › hunkRanges, snapLine, filterOutput)
@@ -55,6 +56,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 - 2026-11-24 — `scripts/*.sh` came out CRLF from the Windows checkout, so bash on Linux failed with `$'\r'` — `.gitattributes` `*.sh text eol=lf` forces LF; Git Bash runs LF scripts fine (.gitattributes).
 
 ## Recurring Errors & Fixes
+- 2026-12-19 — SUPERSEDES 2026-12-19 eval 422 note — the eval-case routes now use `EvalCaseInput.extend({ name: z.string() })` so an empty name reaches the service and answers 400 `eval_case_invalid` with details.field (src/modules/eval/routes.ts › CaseBody, test/eval-api.it.test.ts)
 - 2026-12-15 — A per-route `config.rateLimit` test passes vacuously in it-tests — `@fastify/rate-limit` is not registered when `nodeEnv` is `test`; build the app with `nodeEnv: 'development'` to assert the 429 (src/app.ts › rate-limit registration; test/brief.it.test.ts › NFR-5)
 - 2026-12-15 — In an in-flight-lock it-test, don't use a probe POST as the `waitFor` condition — the probe can become the lock holder and hang; poll a flag set inside the stubbed LLM call instead (test/brief.it.test.ts › AC-19)
 - 2026-12-01 — it-tests can't see pino records: `buildApp` runs with `logger: false` (logLevel silent) and has no logger seam; services log via the `req.log` the route passes in, so swap `req.log` for a capturing object in an `app.addHook('onRequest', …)` registered after `buildApp` (test/intent.it.test.ts › two-call logging).

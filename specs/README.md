@@ -44,5 +44,6 @@ spec-creator → spec (WHAT/WHY) → implementation-planner → plan (HOW) → i
 
 - [2026-12-14-project-context.md](2026-12-14-project-context.md) — Project Context: attach repo Markdown docs to agents/skills, inject as untrusted `## Project context`, show in run trace (approved)
 - [2026-12-14-onboarding-generator.md](2026-12-14-onboarding-generator.md) — Onboarding Tour: five-section per-repo tour from deterministic repo-intel/checkout facts + one LLM call, rank-ordered reading path, honest skeleton fallback (approved)
+- [eval-pipeline.md](eval-pipeline.md) — Eval Pipeline: finding → eval case, frozen-snapshot agent eval runs, mechanical file+line scoring (recall / precision / grounding), run history, two-run compare, Eval Dashboard, `pnpm verify:l06` (draft)
 - [2026-12-14-pr-brief.md](2026-12-14-pr-brief.md) — PR Brief: one-call cached (per head SHA) summary, file-grounded Risk areas and Review focus on the Overview tab, with jump to Files changed (approved)
 

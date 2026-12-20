@@ -40,5 +40,15 @@ export const queryKeys = {
   reviews: (prId: Id) => ["reviews", prId] as const,
   smartDiff: (prId: Id) => ["smart-diff", prId] as const,
   prComments: (prId: Id) => ["pr-comments", prId] as const,
+  /** Prefix: every case list (any owner). */
+  evalCasesAll: () => ["eval-cases"] as const,
+  evalCases: (kind: Id, ownerId: Id) => ["eval-cases", kind, ownerId] as const,
+  evalCase: (id: Id) => ["eval-case", id] as const,
+  evalCaseDraft: (findingId: Id) => ["eval-case-draft", findingId] as const,
+  evalRun: (id: Id) => ["eval-run", id] as const,
+  /** Prefix: every agent's dashboard. */
+  evalDashboardAll: () => ["eval-dashboard"] as const,
+  evalDashboard: (agentId: Id, days: Id) => ["eval-dashboard", agentId, days] as const,
+  evalWorkspace: () => ["eval-workspace"] as const,
   runTrace: (runId: Id) => ["run-trace", runId] as const,
 };

@@ -11,11 +11,14 @@ import { AppShell } from "@/components/app-shell";
 import { s } from "./styles";
 
 export function PageContainer({
+  back,
   title,
   subtitle,
   actions,
   children,
 }: {
+  /** Rendered above the header row (e.g. a back link). */
+  back?: React.ReactNode;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
@@ -23,6 +26,7 @@ export function PageContainer({
 }) {
   return (
     <div style={s.container}>
+      {back}
       {(title || actions) && (
         <div style={s.headerRow}>
           <div>

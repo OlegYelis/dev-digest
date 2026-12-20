@@ -72,9 +72,9 @@ describe("A2 Agent Editor (smoke)", () => {
     expect(screen.queryByDisplayValue("Edited name")).toBeNull();
   });
 
-  it("lists the tabs Config, Skills, Context in order", () => {
+  it("lists the tabs Config, Skills, Context, Evals in order", () => {
     renderWithIntl(<AgentEditor agent={AGENT} tab="config" onTab={() => {}} />);
-    const names = ["Config", "Skills", "Context"];
+    const names = ["Config", "Skills", "Context", "Evals"];
     const labels = screen.getAllByRole("button").map((el) => el.textContent!.trim()).filter((n) => names.includes(n));
     expect(labels).toEqual(names);
   });

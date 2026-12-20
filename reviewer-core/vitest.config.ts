@@ -4,6 +4,8 @@ import path from 'node:path';
 export default defineConfig({
   resolve: {
     alias: {
+      // server mocks (imported by tests) re-export the diff parser from the engine
+      '@devdigest/reviewer-core': path.resolve(__dirname, 'src/index.ts'),
       // Single-sourced contracts live in the server's vendored shared (the
       // engine borrows them; see tsconfig paths).
       '@devdigest/shared': path.resolve(__dirname, '../server/src/vendor/shared'),

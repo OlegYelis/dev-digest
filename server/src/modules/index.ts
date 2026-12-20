@@ -14,6 +14,7 @@ import history from './history/routes.js';
 import context from './context/routes.js';
 import onboarding from './onboarding/routes.js';
 import brief from './brief/routes.js';
+import evalRoutes from './eval/routes.js';
 
 /**
  * Module registry. Each feature module is a Fastify plugin in
@@ -45,4 +46,5 @@ export const modules: Record<string, FastifyPluginAsync> = {
   context,
   onboarding,
   brief,
+  eval: evalRoutes,
 };
