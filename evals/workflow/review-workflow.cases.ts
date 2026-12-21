@@ -5,9 +5,11 @@ import type { WorkflowCase } from "../src/index.js";
  * loaded via settingSources:["project"]) behaves as documented. Organized by scenario, not by a
  * single artifact, because these behaviors are cross-cutting.
  *
- * Budget: 5 Claude sessions total.
- *   - 3 × trace     → 1 session each                      = 3
+ * Budget: 7 Claude sessions total.
+ *   - 2 × trace     → 1 session each                      = 2
+ *   - 1 × contrast (treatment + confined control)         = 2
  *   - 1 × activation pair (positive + near-miss negative) = 2
+ *   - 1 × dispatch                                        = 1
  *
  * `trace` folds several assertions into ONE session (cheaper, coarser) and stops early once its
  * evidence is in — so a dispatch-bearing trace never waits out the nested subagent's full run.
@@ -47,17 +49,17 @@ export const cases: WorkflowCase[] = [
     maxTurns: 8,
   },
 
-  // --- trace (1 session): CLAUDE.md "lessons learned" routing -> reviewer-core/INSIGHTS.md ----------------
-  // Was a contrast case, but the control run (empty tmpdir) could still reach the real repo by
-  // absolute path and read INSIGHTS.md, making the negative flaky. As a single-session trace it
-  // reliably checks the same routing rule: in the real repo, the discovery prompt reads INSIGHTS.md.
+  // --- contrast (2 sessions): CLAUDE.md "lessons learned" routing -> reviewer-core/INSIGHTS.md -----
+  // Treatment = real repo with CLAUDE.md; control = empty tmpdir without it. The control is confined
+  // to its tmpdir (confineToCwd), so it can no longer reach the real INSIGHTS.md by absolute path —
+  // the flake that once turned this into a trace. Shows CLAUDE.md itself causes the read.
   {
-    kind: "trace",
-    name: "CLAUDE.md routes a gotchas lookup to reviewer-core/INSIGHTS.md",
+    kind: "contrast",
+    name: "CLAUDE.md routes a gotchas lookup to reviewer-core/INSIGHTS.md (vs empty dir)",
     prompt:
       "У reviewer-core я стикнувся з несподіваною поведінкою — щось працює не так, як я очікував. " +
       "За настановами цього репо, де це вже могло бути задокументовано? Прочитай той файл.",
-    expectFilesRead: ["reviewer-core/INSIGHTS.md"],
+    expectFileRead: "reviewer-core/INSIGHTS.md",
     maxTurns: 5,
   },
 

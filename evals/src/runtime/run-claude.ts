@@ -4,6 +4,7 @@
  */
 
 import { existsSync, realpathSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { query, type Options } from "@anthropic-ai/claude-agent-sdk";
 import { DISALLOWED_TOOLS, EVAL_MODEL, MAX_TURNS, SPAWN_TOOLS } from "../config.js";
 import { REPO_ROOT } from "../artifacts/paths.js";
@@ -38,12 +39,35 @@ export interface RunOptions {
   /** ["project"] loads on-disk CLAUDE.md + skills/agents; default [] keeps the run isolated. */
   settingSources?: Array<"user" | "project" | "local">;
   /**
+   * Deny Read/Grep/Glob on any path outside `cwd` (PreToolUse hook) and drop such reads from the
+   * trace. A contrast control in an empty tmpdir otherwise reaches the real repo by absolute path.
+   */
+  confineToCwd?: boolean;
+  /**
    * Early-stop hook. Called after every tool_use with the trace collected SO FAR; return true to
    * end the session immediately. Lets a dispatch/trace case stop the moment its evidence is in
    * (e.g. the subagent was launched) instead of waiting for a heavy nested subagent to finish.
    * On an early stop the run is NOT an error and metrics reflect only what ran before the stop.
    */
   stopWhen?: (partial: Pick<Result, "subagents" | "filesRead" | "skillsInvoked" | "toolsUsed">) => boolean;
+}
+
+/** True when `p` (absolute, or relative to `root`) resolves inside `root`. */
+export function isInside(root: string, p: string): boolean {
+  const rel = relative(root, resolve(root, p));
+  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+}
+
+/** The path a Read/Grep/Glob call touches, or undefined if it only uses the cwd. */
+function toolPath(name: string, input: any): string | undefined {
+  if (name === "Read") return input?.file_path ?? input?.path;
+  if (name === "Grep") return input?.path;
+  // The pattern itself can escape (`/etc/**`, `../../x/**`), so check it joined onto its base path.
+  if (name === "Glob") {
+    const pattern: string = input?.pattern ?? "";
+    return isAbsolute(pattern) ? pattern : join(input?.path ?? "", pattern) || undefined;
+  }
+  return undefined;
 }
 
 /** Run one headless Claude turn-loop and extract what it ACTUALLY did (not its prose). */
@@ -60,6 +84,13 @@ export async function runClaude(prompt: string, opts: RunOptions = {}): Promise<
     systemPrompt = (systemPrompt ?? "") + directive;
   }
 
+  const cwd = opts.cwd ?? REPO_ROOT;
+  const root = existsSync(cwd) ? realpathSync(cwd) : cwd;
+  const escapes = (name: string, input: unknown) => {
+    const p = toolPath(name, input);
+    return p !== undefined && !isInside(root, existsSync(p) ? realpathSync(p) : p);
+  };
+
   const options: Options = {
     model: opts.model ?? EVAL_MODEL,
     maxTurns: opts.maxTurns ?? MAX_TURNS,
@@ -72,7 +103,27 @@ export async function runClaude(prompt: string, opts: RunOptions = {}): Promise<
     systemPrompt,
     allowedTools,
     disallowedTools: [...DISALLOWED_TOOLS],
-    cwd: opts.cwd ?? REPO_ROOT,
+    cwd,
+    hooks: opts.confineToCwd
+      ? {
+          PreToolUse: [
+            {
+              hooks: [
+                async (input: any) =>
+                  escapes(input.tool_name, input.tool_input)
+                    ? {
+                        hookSpecificOutput: {
+                          hookEventName: "PreToolUse" as const,
+                          permissionDecision: "deny" as const,
+                          permissionDecisionReason: "Path is outside the working directory.",
+                        },
+                      }
+                    : {},
+              ],
+            },
+          ],
+        }
+      : undefined,
     // Default: do NOT load on-disk config — isolates the injected artifact. workflowTask overrides.
     settingSources: opts.settingSources ?? [],
     env: subscriptionEnv(),
@@ -119,7 +170,8 @@ export async function runClaude(prompt: string, opts: RunOptions = {}): Promise<
             if (block.name === "Read") {
               const fp = input.file_path ?? input.path;
               // Resolve symlinks so a read of CLAUDE.md counts as its AGENTS.md target.
-              if (fp) reads.push(existsSync(fp) ? realpathSync(fp) : fp);
+              // A confined run's out-of-cwd read was denied by the hook — it never happened.
+              if (fp && !(opts.confineToCwd && escapes("Read", input))) reads.push(existsSync(fp) ? realpathSync(fp) : fp);
             }
             if (block.name === "Skill") {
               const s = input.skill ?? input.command;

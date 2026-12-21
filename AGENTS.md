@@ -18,6 +18,11 @@ Before working inside a package, read its `AGENTS.md` (in case it was not auto-l
 ## Commands
 - `./scripts/dev.sh` — Postgres (Docker) + migrate + seed + API + web. On Windows run via Git Bash.
 - `./scripts/e2e.sh` — hermetic e2e stack on alternate ports.
+- Harness evals (run in `evals/`, real model calls except `eval:quality`; details → evals/README.md):
+  - `pnpm eval:quality` — static SKILL.md structure/frontmatter/link gate, no model.
+  - `pnpm eval:skills` / `pnpm eval:agents` — LLM-judged quality; one artifact: `pnpm vitest run skills/<name>` (or `agents/<name>`).
+  - `pnpm eval:workflow` — real harness: CLAUDE.md routing, skill activation, subagent dispatch.
+  - `pnpm eval:repeat <path> -n 5 --label <l>` → `pnpm eval:delta <a> <b>` — version-vs-version regression check.
 
 ## Cross-package gotchas
 - **No monorepo workspace.** Each package has its own lockfile; code is shared via
@@ -42,5 +47,9 @@ Before working inside a package, read its `AGENTS.md` (in case it was not auto-l
   (what to build), `<pkg>/INSIGHTS.md` (lessons learned).
 - Specs for features spanning several packages → specs/README.md (written by the
   `spec-creator` agent).
+- After editing the harness, run the matching eval (in `evals/`):
+  - `.claude/skills/<name>/**` → `pnpm eval:quality` + `pnpm eval:skills` (or `pnpm vitest run skills/<name>`)
+  - `.claude/agents/<name>.md` → `pnpm eval:agents` (or `pnpm vitest run agents/<name>`)
+  - `CLAUDE.md` / `AGENTS.md` (any level) → `pnpm eval:workflow`
 - Before finishing a task with debugging or a non-trivial change → MUST run the
   `engineering-insights` skill (writes the relevant `<pkg>/INSIGHTS.md`, not here).

@@ -24,6 +24,32 @@ describe("runClaude sandbox options", () => {
   });
 });
 
+describe("confineToCwd", () => {
+  it("denies Read/Grep/Glob outside the cwd and allows paths inside it", async () => {
+    const { runClaude } = await import("./run-claude.js");
+    await runClaude("hi", { allowedTools: ["Read"], cwd: "/tmp", confineToCwd: true });
+    const hook = (captured.options?.hooks as any).PreToolUse[0].hooks[0];
+    const decide = async (tool_name: string, tool_input: unknown) =>
+      (await hook({ tool_name, tool_input }))?.hookSpecificOutput?.permissionDecision;
+    // An absolute path into another tree is denied for each read-only tool.
+    expect(await decide("Read", { file_path: "/etc/hostname" })).toBe("deny");
+    expect(await decide("Grep", { pattern: "x", path: "/etc" })).toBe("deny");
+    expect(await decide("Glob", { pattern: "/etc/**/*.md" })).toBe("deny");
+    expect(await decide("Glob", { pattern: "../../x/**" })).toBe("deny");
+    expect(await decide("Glob", { pattern: "../**", path: "/tmp" })).toBe("deny");
+    // Relative paths and paths under the cwd are allowed (no decision).
+    expect(await decide("Read", { file_path: "notes.md" })).toBeUndefined();
+    expect(await decide("Glob", { pattern: "**/*.md" })).toBeUndefined();
+  });
+
+  it("adds no hook when confinement is off", async () => {
+    const { runClaude } = await import("./run-claude.js");
+    await runClaude("hi", { allowedTools: ["Read"] });
+    // The default run keeps the old options — no PreToolUse hook.
+    expect(captured.options?.hooks).toBeUndefined();
+  });
+});
+
 describe("scrubSecrets", () => {
   it("drops credentials but keeps the SDK's own auth and ordinary vars", async () => {
     const { scrubSecrets } = await import("./env.js");

@@ -11,6 +11,7 @@ If Claude keeps getting it wrong anyway, promote it to `server/AGENTS.md`.
 ## What Doesn't Work
 
 ## Codebase Patterns
+- 2026-12-21 — `seed()` gives the Test Quality Reviewer 9 eval cases from `docs/demo/eval-cases/test-quality-reviewer.json` (only if it has none) and sets its dataset version to 9 — it-tests that call `seed()` and then run-all now see that agent start, so assert your own agents by id, not `toEqual([...])` on the whole list (src/db/seed.ts, test/eval-run-all.it.test.ts).
 - 2026-12-19 — Eval owner delete is explicit, not FK cascade (polymorphic owner_kind/owner_id): AgentsService.delete and SkillsService.delete call container.evalRepo.deleteByOwner(ws, {kind,id}). A body schema `min(1)` (EvalCaseInput.name) answers 422 before the service's 400 `eval_case_invalid` (server/src/modules/eval/routes.ts, test/eval-api.it.test.ts)
 - 2026-12-19 — `EXCLUDED_SEGMENTS` (`.git`, `node_modules`, `.next`, `dist`, `build`) drives both the scan and `isValidDocPath`, so excluding a folder also rejects attaching docs from it; already-attached ones show as not found (src/modules/context/constants.ts › EXCLUDED_SEGMENTS).
 - 2026-12-15 — SUPERSEDES 2026-12-15 brief ranges entry — `hunkRanges` now walks hunk bodies for exact added lines (merged ranges; deletion-only anchors on the preceding new-side line, min 1) because header ranges included ~3 context lines and risk refs were whole hunks; still only numbers reach the prompt (src/modules/brief/helpers.ts › hunkRanges)

@@ -50,8 +50,18 @@ d('eval run-all', () => {
     const res = await app.inject({ method: 'POST', url: '/eval-runs/run-all' });
     expect(res.statusCode).toBe(200);
     const out = res.json();
-    expect(out.started).toEqual([{ run_id: expect.any(String), owner_id: ready }]);
-    // Seeded agents have no cases, so they are skipped as no_cases too; only ours are asserted by id.
+    // The seeded Test Quality Reviewer ships a curated case set (docs/demo/eval-cases), so it starts too.
+    const agents = (await app.inject({ method: 'GET', url: '/agents' })).json() as Array<{ id: string; name: string }>;
+    const tq = agents.find((a) => a.name === 'Test Quality Reviewer')!.id;
+    expect(out.started).toEqual(
+      expect.arrayContaining([
+        { run_id: expect.any(String), owner_id: ready },
+        { run_id: expect.any(String), owner_id: tq },
+      ]),
+    );
+    expect(out.started.map((s: { owner_id: string }) => s.owner_id)).not.toEqual(expect.arrayContaining([empty]));
+    expect(out.started.map((s: { owner_id: string }) => s.owner_id)).not.toEqual(expect.arrayContaining([busy]));
+    // The other seeded agents have no cases, so they are skipped as no_cases too.
     expect(out.skipped).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ owner_id: empty, reason: 'no_cases' }),
