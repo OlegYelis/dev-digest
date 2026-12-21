@@ -10,6 +10,7 @@ so the next agent/session doesn't relearn it. One line: `- YYYY-MM-DD — what �
 - 2026-12-21 — Don't list `evals/` in the root CLAUDE.md Packages table — it has no AGENTS.md, and with that row the "API-route task reads server/AGENTS.md" trace failed 3/3 (2/2 pass without it); keep eval commands under Commands only. Final wording: `pnpm eval:delta claudemd-old claudemd-new` = 100% → 100% at n=5 (AGENTS.md, workflow/review-workflow.cases.ts).
 
 ## Codebase Patterns
+- 2026-12-21 — A package CLAUDE.md (e.g. server/CLAUDE.md) is auto-loaded when the model touches that folder, with no Read call — so "reads server/AGENTS.md" failed whenever the model skipped an explicit Read (CI, full runs); runClaude now records `InstructionsLoaded` with `load_reason: "nested_traversal"` as a read (src/runtime/run-claude.ts › hooks.InstructionsLoaded).
 - 2026-12-21 — A contrast control must run with `confineToCwd: true` — an empty tmpdir alone is not isolation: the control reached the real repo by absolute path and read `reviewer-core/INSIGHTS.md`, which made the negative flaky; the PreToolUse hook denies Read/Grep/Glob outside cwd and drops those reads from the trace (src/runtime/run-claude.ts › confineToCwd, src/dsl/case.ts › contrast).
 
 ## Tool & Library Notes

@@ -91,6 +91,8 @@ export async function runClaude(prompt: string, opts: RunOptions = {}): Promise<
     return p !== undefined && !isInside(root, existsSync(p) ? realpathSync(p) : p);
   };
 
+  const reads: string[] = [];
+
   const options: Options = {
     model: opts.model ?? EVAL_MODEL,
     maxTurns: opts.maxTurns ?? MAX_TURNS,
@@ -104,26 +106,42 @@ export async function runClaude(prompt: string, opts: RunOptions = {}): Promise<
     allowedTools,
     disallowedTools: [...DISALLOWED_TOOLS],
     cwd,
-    hooks: opts.confineToCwd
-      ? {
-          PreToolUse: [
-            {
-              hooks: [
-                async (input: any) =>
-                  escapes(input.tool_name, input.tool_input)
-                    ? {
-                        hookSpecificOutput: {
-                          hookEventName: "PreToolUse" as const,
-                          permissionDecision: "deny" as const,
-                          permissionDecisionReason: "Path is outside the working directory.",
-                        },
-                      }
-                    : {},
-              ],
+    hooks: {
+      // A nested CLAUDE.md (e.g. server/CLAUDE.md) is auto-loaded when the model touches that
+      // folder, with no Read call — count it as read, or routing cases miss a followed rule.
+      InstructionsLoaded: [
+        {
+          hooks: [
+            async (input: any) => {
+              const fp = input.file_path;
+              if (input.load_reason === "nested_traversal" && fp && !(opts.confineToCwd && escapes("Read", { file_path: fp })))
+                reads.push(existsSync(fp) ? realpathSync(fp) : fp);
+              return {};
             },
           ],
-        }
-      : undefined,
+        },
+      ],
+      ...(opts.confineToCwd
+        ? {
+            PreToolUse: [
+              {
+                hooks: [
+                  async (input: any) =>
+                    escapes(input.tool_name, input.tool_input)
+                      ? {
+                          hookSpecificOutput: {
+                            hookEventName: "PreToolUse" as const,
+                            permissionDecision: "deny" as const,
+                            permissionDecisionReason: "Path is outside the working directory.",
+                          },
+                        }
+                      : {},
+                ],
+              },
+            ],
+          }
+        : {}),
+    },
     // Default: do NOT load on-disk config — isolates the injected artifact. workflowTask overrides.
     settingSources: opts.settingSources ?? [],
     env: subscriptionEnv(),
@@ -133,7 +151,6 @@ export async function runClaude(prompt: string, opts: RunOptions = {}): Promise<
   const tools: string[] = [];
   const subagents: string[] = [];
   const skills: string[] = [];
-  const reads: string[] = [];
   let resultText = "";
   let isError = false;
   let numTurns = 0;

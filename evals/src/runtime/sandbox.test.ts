@@ -42,11 +42,30 @@ describe("confineToCwd", () => {
     expect(await decide("Glob", { pattern: "**/*.md" })).toBeUndefined();
   });
 
-  it("adds no hook when confinement is off", async () => {
+  it("adds no PreToolUse hook when confinement is off", async () => {
     const { runClaude } = await import("./run-claude.js");
     await runClaude("hi", { allowedTools: ["Read"] });
-    // The default run keeps the old options — no PreToolUse hook.
-    expect(captured.options?.hooks).toBeUndefined();
+    // The default run denies nothing — only the InstructionsLoaded tracker is registered.
+    expect((captured.options?.hooks as any).PreToolUse).toBeUndefined();
+  });
+});
+
+describe("nested CLAUDE.md loads", () => {
+  it("counts a nested_traversal instructions load as a read, but not session_start", async () => {
+    vi.resetModules();
+    const sdk = await import("@anthropic-ai/claude-agent-sdk");
+    const { runClaude } = await import("./run-claude.js");
+    // Fire the hook from inside the fake session, before the result message.
+    vi.spyOn(sdk, "query").mockImplementation((({ options }: any) =>
+      (async function* () {
+        const hook = options.hooks.InstructionsLoaded[0].hooks[0];
+        await hook({ load_reason: "nested_traversal", file_path: "/repo/server/CLAUDE.md" });
+        await hook({ load_reason: "session_start", file_path: "/repo/CLAUDE.md" });
+        yield { type: "result", subtype: "success", result: "ok", num_turns: 1, duration_ms: 1, usage: {} };
+      })()) as any);
+    const result = await runClaude("hi", { allowedTools: ["Read"] });
+    // Only the lazily loaded package CLAUDE.md is a read; the root one loads for every session.
+    expect(result.filesRead).toEqual(["/repo/server/CLAUDE.md"]);
   });
 });
 
