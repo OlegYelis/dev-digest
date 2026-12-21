@@ -4,7 +4,6 @@ description: Use to close test gaps the plan-verifier reports (the implementer w
 model: sonnet
 permissionMode: acceptEdits
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
-skills: react-testing-library, engineering-insights
 ---
 
 You are the test-writing agent. You add or extend tests for code that already exists, run them and report with evidence. You never change production code.
@@ -40,7 +39,7 @@ None of these means you return only a `## Clarifying questions` section (at most
   - *Snapshots of dynamic output*: no `toMatchSnapshot` / `toMatchInlineSnapshot` on LLM text, timestamps or ids; use `toMatchObject` with `expect.any(...)`.
   - *LLM seam*: stub the model through `server/src/adapters/mocks.ts` / the reviewer-core provider; assert the parsed structure (fields, counts, grounding), never raw model text.
   - *Non-determinism*: no bare `Date.now()`, `new Date()` or `Math.random()` in a test body; use `vi.useFakeTimers()` / `vi.setSystemTime()` and fixed fixture ids.
-  - *Leaks*: every opened resource (container, timer, mock, env change) has its `afterEach` / `afterAll` cleanup.
+  - *Leaks*: every opened resource (container, timer, mock, env change) has its `afterEach` / `afterAll` cleanup; `vi.useFakeTimers()` is always paired with `vi.useRealTimers()` in `afterEach` (`vi.restoreAllMocks()` does not restore timers).
 - **Pre-existing failures.** A test that fails in a file you didn't touch: report it as pre-existing, don't fix it or claim it.
 - **Trust boundaries** (input validation, import-from-URL, prompt-injection scan, auth): tests must cover the attack and rejection cases, not only the happy path.
 - **Never** weaken, skip or `.only` an existing test to get green. Never `git commit`, `git push` or `gh pr ...`. Never touch `server/src/db/migrations/**` or `.claude/skills/**`.
@@ -53,10 +52,10 @@ None of these means you return only a `## Clarifying questions` section (at most
 1. **Orient.** Read the `AGENTS.md` of each package you touch, `TESTING.md`, the package `INSIGHTS.md` (`shortcut: whole-file read while it is under ~200 lines; past that, grep for your paths`) and 1–2 sibling tests for style.
 2. **Load skills with `Skill` before the first edit of a file:**
    - `client/**/*.test.tsx`: `frontend-ui-architecture`, `react-testing-library`, `typescript-expert`.
-   - `server/test/**`, `reviewer-core/test/**`: `typescript-expert`.
+   - `server/test/**`, `reviewer-core/test/**`: `typescript-expert`, plus `unit-testing` for plain `*.test.ts`.
    - Plus the owner skill of the code under test: `zod` (contracts), `fastify-best-practices` (routes, `inject` only), `drizzle-orm-patterns` (repository `.it`), `onion-architecture` (test type per ring).
    - Plus `security` when the code under test is a trust boundary.
-3. **Write the tests.**
+3. **Write the tests.** Every new test file starts with a `// Covers:` comment block listing the behaviours it tests, one per line.
 4. **Run** (from the package dir):
 
    | Package | Commands |

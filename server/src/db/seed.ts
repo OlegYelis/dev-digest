@@ -5,6 +5,7 @@ import { eq, and } from 'drizzle-orm';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { parseSkillMarkdown } from '../modules/skills/import.js';
+import { EvalExpectedOutput } from '@devdigest/shared';
 import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
@@ -91,6 +92,8 @@ or assertion and say what to assert instead.`,
 /** API Contract skills: bodies live in docs/demo/skills/<name>/SKILL.md (also importable by hand). */
 const API_CONTRACT_SKILLS = ['breaking-change', 'response-schema', 'semver-discipline', 'deprecation-policy'];
 const DEMO_SKILLS_DIR = new URL('../../../docs/demo/skills/', import.meta.url);
+/** Curated eval set of the Test Quality Reviewer (must_find, must_not_flag and empty cases). */
+const TQ_EVAL_CASES = new URL('../../../docs/demo/eval-cases/test-quality-reviewer.json', import.meta.url);
 
 export const DEFAULT_WORKSPACE_NAME = 'default';
 export const SYSTEM_USER_EMAIL = 'you@local';
@@ -480,6 +483,45 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       .insert(t.agentSkills)
       .values({ agentId: tqAgent!.id, skillId: skill!.id, order })
       .onConflictDoNothing();
+  }
+
+  // ---- Test Quality Reviewer's eval set, only when the agent has no cases yet ----
+  const tqOwner = and(
+    eq(t.evalCases.workspaceId, workspaceId),
+    eq(t.evalCases.ownerKind, 'agent'),
+    eq(t.evalCases.ownerId, tqAgent!.id),
+  );
+  const [anyCase] = await db.select({ id: t.evalCases.id }).from(t.evalCases).where(tqOwner).limit(1);
+  if (!anyCase) {
+    const cases = JSON.parse(readFileSync(TQ_EVAL_CASES, 'utf8')) as Array<{
+      name: string;
+      input_diff: string;
+      input_meta?: unknown;
+      expected_output: unknown;
+      notes?: string;
+    }>;
+    await db.transaction(async (tx) => {
+      await tx.insert(t.evalCases).values(
+        cases.map((c) => ({
+          workspaceId,
+          ownerKind: 'agent' as const,
+          ownerId: tqAgent!.id,
+          name: c.name,
+          inputDiff: c.input_diff,
+          inputMeta: c.input_meta ?? null,
+          expectedOutput: EvalExpectedOutput.parse(c.expected_output),
+          notes: c.notes ?? null,
+        })),
+      );
+      // One dataset version per case write, as the eval service does.
+      await tx
+        .insert(t.evalDatasets)
+        .values({ workspaceId, ownerKind: 'agent', ownerId: tqAgent!.id, version: cases.length, updatedAt: new Date() })
+        .onConflictDoUpdate({
+          target: [t.evalDatasets.ownerKind, t.evalDatasets.ownerId],
+          set: { version: cases.length, updatedAt: new Date() },
+        });
+    });
   }
 
   // ---- API Contract skills, unlinked (no agent yet), keyed by name ----

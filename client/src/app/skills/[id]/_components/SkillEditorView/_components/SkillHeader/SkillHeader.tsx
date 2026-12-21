@@ -6,10 +6,11 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Badge, Dropdown, Icon, IconBtn } from "@devdigest/ui";
+import { Badge, Button, Dropdown, Icon, IconBtn } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { InjectionBadge } from "@/components/injection-badge";
+import { useEvalCases, useStartEvalRun } from "@/lib/hooks";
 import { useDeleteSkill } from "@/lib/hooks/skills";
 import { SKILL_TYPE_COLORS } from "@/lib/skill-type";
 import { s } from "./styles";
@@ -19,6 +20,10 @@ export function SkillHeader({ skill }: { skill: Skill }) {
   const router = useRouter();
   const del = useDeleteSkill();
   const [confirming, setConfirming] = React.useState(false);
+  const te = useTranslations("eval");
+  const { data: cases = [] } = useEvalCases("skill", skill.id);
+  const start = useStartEvalRun("skill", skill.id);
+  const noHost = skill.agents.length === 0;
   const type = SKILL_TYPE_COLORS[skill.type];
 
   return (
@@ -43,6 +48,15 @@ export function SkillHeader({ skill }: { skill: Skill }) {
         </Badge>
         <InjectionBadge rules={skill.injection} />
         <div style={s.actions}>
+          <Button
+            kind="secondary"
+            icon="Play"
+            disabled={noHost || cases.length === 0 || start.isPending}
+            title={noHost ? te("evalsTab.noHostTooltip") : undefined}
+            onClick={() => start.mutate({})}
+          >
+            {te("skills.runOnEvals")}
+          </Button>
           <Dropdown
             align="right"
             width={180}

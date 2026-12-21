@@ -191,6 +191,7 @@ export function PrDetailView() {
             repoFullName={repoFullName}
             headSha={pr.head_sha}
             target={target ?? undefined}
+            reviews={runs}
           />
         )}
       </div>

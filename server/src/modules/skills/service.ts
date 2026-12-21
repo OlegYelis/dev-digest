@@ -110,6 +110,7 @@ export class SkillsService {
 
   async delete(workspaceId: string, id: string): Promise<void> {
     if (!(await this.repo.delete(workspaceId, id))) throw notFound();
+    await this.container.evalRepo.deleteByOwner(workspaceId, { kind: 'skill', id });
   }
 
   async listVersions(workspaceId: string, id: string): Promise<SkillVersion[]> {

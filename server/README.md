@@ -84,6 +84,9 @@ flowchart TB
   subgraph Onb["Onboarding"]
     onboarding["onboarding<br/>/repos/:repoId/onboarding (GET) · /onboarding/generate (POST; 404 · 409 no_checkout|in_progress)"]
   end
+  subgraph Eval["Evals"]
+    evalm["eval<br/>/eval-cases (GET|POST) · /eval-cases/:id (GET|PUT|DELETE) · /findings/:id/eval-case-draft<br/>POST /agents/:id/eval-runs · /skills/:id/eval-runs (202; 400 · 404 · 409 eval_run_in_progress)<br/>POST /eval-runs/run-all · GET /eval-runs/:id · /eval/dashboard · /eval/dashboard/agents/:id?days=7|30|90"]
+  end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
     workspace["workspace<br/>/workspace"]

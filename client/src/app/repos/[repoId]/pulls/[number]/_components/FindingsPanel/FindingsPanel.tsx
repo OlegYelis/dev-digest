@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Toggle, EmptyState, SEV } from "@devdigest/ui";
 import type { FindingRecord, Severity } from "@devdigest/shared";
 import { FindingCard } from "../FindingCard";
+import { EvalCaseFromFinding } from "../EvalCaseFromFinding";
 import { useFindingAction } from "@/lib/hooks/reviews";
 import { KEY_TO_ACTION } from "./constants";
 import { visibleFindings } from "./helpers";
@@ -18,16 +19,22 @@ export function FindingsPanel({
   prId,
   repoFullName,
   headSha,
+  agentAvailable,
+  agentName,
 }: {
   findings: FindingRecord[];
   prId: string;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** The review's agent still exists (gates "Turn into eval case"). */
+  agentAvailable?: boolean;
+  agentName?: string | null;
 }) {
   const t = useTranslations("prReview");
   const action = useFindingAction();
   const [hideLow, setHideLow] = React.useState(false);
   const [focusIdx, setFocusIdx] = React.useState(0);
+  const [evalFindingId, setEvalFindingId] = React.useState<string | null>(null);
 
   const [sevFilter, setSevFilter] = React.useState<Severity | null>(null);
 
@@ -93,11 +100,16 @@ export function FindingsPanel({
               pending={action.isPending}
               repoFullName={repoFullName}
               headSha={headSha}
+              evalSource={agentAvailable ? "available" : "unavailable"}
+              onTurnIntoEval={() => setEvalFindingId(f.id)}
               onAction={(act) => action.mutate({ findingId: f.id, action: act, prId })}
             />
           ))
         )}
       </div>
+      {evalFindingId && (
+        <EvalCaseFromFinding findingId={evalFindingId} agentName={agentName ?? ""} onClose={() => setEvalFindingId(null)} />
+      )}
     </div>
   );
 }

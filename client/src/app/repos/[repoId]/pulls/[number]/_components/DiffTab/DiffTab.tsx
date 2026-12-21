@@ -16,8 +16,9 @@ import {
   useFindingAction,
 } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
-import type { FindingRecord, PrFile } from "@devdigest/shared";
+import type { FindingRecord, PrFile, ReviewRecord } from "@devdigest/shared";
 import { FindingCard } from "../FindingCard";
+import { EvalCaseFromFinding } from "../EvalCaseFromFinding";
 import { FileGroup } from "./_components/FileGroup";
 import { OrderToggle, type DiffOrder } from "./_components/OrderToggle";
 import { countFlagged, flaggedPaths, joinGroups } from "./helpers";
@@ -40,6 +41,8 @@ interface DiffTabProps {
   headSha?: string | null;
   /** Deep-link target (from the PR Brief): open, outline and scroll to it. */
   target?: DiffTarget;
+  /** Reviews the findings come from: their agents gate "Turn into eval case". */
+  reviews?: ReviewRecord[];
 }
 
 export function DiffTab({
@@ -54,6 +57,7 @@ export function DiffTab({
   repoFullName,
   headSha,
   target: requested,
+  reviews,
 }: DiffTabProps) {
   const t = useTranslations("prReview");
   const ts = useTranslations("shell");
@@ -70,6 +74,7 @@ export function DiffTab({
   // Only a path that is one of the PR's files becomes the target (URL input is untrusted).
   const target = requested && files.some((f) => f.path === requested.path) ? requested : undefined;
   const smartOrder = order === "smart";
+  const [evalFindingId, setEvalFindingId] = React.useState<string | null>(null);
 
   const flagged = React.useMemo(() => flaggedPaths(findings), [findings]);
   const commentCount = comments?.length ?? 0;
@@ -99,7 +104,9 @@ export function DiffTab({
   const findingApi: DiffFindingApi = {
     findings,
     showCards: showNotes,
-    renderFinding: (f, onClose) => (
+    renderFinding: (f, onClose) => {
+      const rv = reviews?.find((r) => r.id === f.review_id);
+      return (
       <FindingCard
         f={f}
         defaultExpanded
@@ -110,8 +117,11 @@ export function DiffTab({
         pending={action.isPending}
         repoFullName={repoFullName}
         headSha={headSha}
+        evalSource={rv?.agent_id && rv.agent_name ? "available" : "unavailable"}
+        onTurnIntoEval={() => setEvalFindingId(f.id)}
       />
-    ),
+      );
+    },
   };
 
   // Smart order needs the grouping; while it loads/fails fall back to the flat list.
@@ -202,6 +212,13 @@ export function DiffTab({
           commenting={commenting}
           findingApi={smartOrder ? findingApi : undefined}
           target={target}
+        />
+      )}
+      {evalFindingId && (
+        <EvalCaseFromFinding
+          findingId={evalFindingId}
+          agentName={reviews?.find((r) => r.findings.some((f) => f.id === evalFindingId))?.agent_name ?? ""}
+          onClose={() => setEvalFindingId(null)}
         />
       )}
     </section>

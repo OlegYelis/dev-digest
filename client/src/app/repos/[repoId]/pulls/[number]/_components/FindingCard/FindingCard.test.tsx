@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord } from "@devdigest/shared";
+import evalMessages from "../../../../../../../../messages/en/eval.json";
 import messages from "../../../../../../../../messages/en/prReview.json";
 import { FindingCard } from "./FindingCard";
 
@@ -28,7 +29,7 @@ const FINDING: FindingRecord = {
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+    <NextIntlClientProvider locale="en" messages={{ prReview: messages, eval: evalMessages }}>
       {ui}
     </NextIntlClientProvider>,
   );
@@ -76,5 +77,31 @@ describe("FindingCard (smoke, both themes)", () => {
     expect(screen.getByText("Hardcoded Stripe secret key")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Hardcoded Stripe secret key"));
     expect(screen.getByText(/Stripe key is committed/)).toBeInTheDocument();
+  });
+});
+
+describe("FindingCard turn into eval case", () => {
+  const accepted = { ...FINDING, accepted_at: "2026-01-01T00:00:00Z" };
+  const dismissed = { ...FINDING, dismissed_at: "2026-01-01T00:00:00Z" };
+
+  // R1: shown only for accepted or dismissed cards.
+  it("shows the action for accepted and dismissed, not for neither", () => {
+    const onTurn = vi.fn();
+    for (const f of [accepted, dismissed]) {
+      renderWithIntl(<FindingCard f={f} defaultExpanded evalSource="available" onTurnIntoEval={onTurn} />);
+      fireEvent.click(screen.getByRole("button", { name: /Turn into eval case/ }));
+      cleanup();
+    }
+    expect(onTurn).toHaveBeenCalledTimes(2);
+    renderWithIntl(<FindingCard f={FINDING} defaultExpanded evalSource="available" onTurnIntoEval={onTurn} />);
+    expect(screen.queryByText("Turn into eval case")).not.toBeInTheDocument();
+  });
+
+  // R5: unavailable source disables the button and explains why.
+  it("disables the button with a tooltip when the source is unavailable", () => {
+    renderWithIntl(<FindingCard f={accepted} defaultExpanded evalSource="unavailable" onTurnIntoEval={() => {}} />);
+    const btn = screen.getByRole("button", { name: /Turn into eval case/ });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute("title", evalMessages.finding.sourceUnavailable);
   });
 });

@@ -77,3 +77,6 @@ export { OpenRouterProvider, type OpenRouterProviderOptions } from './llm/openro
 // Pure helpers shared with the server (PR brief): file roles + issue refs.
 export { SMART_DIFF_RULES, classifyFile } from './smart-diff.js';
 export { extractIssueRefs, type IssueRef } from './issue-refs.js';
+
+// Unified-diff parser (moved from the server so the eval harness can reuse it).
+export { parseUnifiedDiff } from './diff.js';

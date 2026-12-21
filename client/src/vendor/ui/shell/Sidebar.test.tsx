@@ -16,3 +16,16 @@ describe("Sidebar WORKSPACE nav", () => {
     expect((links[1]!.firstElementChild as HTMLElement).style.fontWeight).toBe("500");
   });
 });
+
+describe("Sidebar SKILLS LAB nav", () => {
+  it("lists Eval Dashboard last, linking to /eval and active for key eval", () => {
+    render(<Sidebar ctx={{ repoId: "r1", activeKey: "eval" }} />);
+    const section = screen.getByText("SKILLS LAB").parentElement as HTMLElement;
+    const links = within(section).getAllByRole("link");
+    const last = links[links.length - 1]!;
+    expect(last.textContent).toBe("Eval Dashboard");
+    expect(last).toHaveAttribute("href", "/eval");
+    // active item is semibold
+    expect((last.firstElementChild as HTMLElement).style.fontWeight).toBe("600");
+  });
+});

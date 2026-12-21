@@ -44,7 +44,7 @@ function renderTab() {
 
 describe("skill ContextTab", () => {
   it("R39: tab order is config, context, preview, stats, versions", () => {
-    expect(TABS.map((t) => t.key)).toEqual(["config", "context", "preview", "stats", "versions"]);
+    expect(TABS.map((t) => t.key)).toEqual(["config", "context", "preview", "evals", "stats", "versions"]);
   });
 
   it("R40: shows the '1 of 2 attached' badge and the inheritance hint", async () => {

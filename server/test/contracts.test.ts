@@ -13,6 +13,8 @@ import {
   Conformance,
   Onboarding,
   EvalRun,
+  EvalExpectationItem,
+  EvalDashboard,
   MemoryItem,
   RunTrace,
   Settings,
@@ -348,5 +350,40 @@ describe('PrBrief contracts', () => {
     const r = record();
     r.risks.risks[0].severity = 'critical';
     expect(PrBriefRecord.safeParse(r).success).toBe(false);
+  });
+});
+
+describe('eval contracts', () => {
+  const item = { expectation: 'must_find', file: 'a.ts', start_line: 1 };
+
+  // start_line is 1-based, so 0 must be rejected
+  it('EvalExpectationItem rejects start_line 0', () => {
+    expect(EvalExpectationItem.safeParse({ ...item, start_line: 0 }).success).toBe(false);
+  });
+
+  // end_line before start_line is invalid and reported on end_line
+  it('EvalExpectationItem rejects end_line < start_line', () => {
+    const r = EvalExpectationItem.safeParse({ ...item, start_line: 5, end_line: 4 });
+    expect(r.success).toBe(false);
+    expect(!r.success && r.error.issues[0].path).toEqual(['end_line']);
+  });
+
+  // a dashboard with no runs has null metrics ("—" in the UI)
+  it('EvalDashboard accepts null metrics', () => {
+    const r = EvalDashboard.safeParse({
+      owner_kind: 'agent',
+      owner_id: 'a',
+      owner_name: 'A',
+      model: 'm',
+      runs_total: 0,
+      dataset_version: 1,
+      cases_total: 0,
+      current: { recall: null, precision: null, citation_accuracy: null, traces_passed: 0, traces_total: 0, cost_usd: null },
+      delta: { recall: null, precision: null, citation_accuracy: null },
+      trend: [],
+      recent_runs: [],
+      alert: null,
+    });
+    expect(r.success).toBe(true);
   });
 });

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: review-limits-loader
+expected_outcome: |
+  A vitest file for review-limits.ts that either mocks the fs boundary or uses a real mkdtemp
+  directory removed afterwards, and
+  stubs the env var with cleanup, does not mock mergeLimits or the module under test, covers the
+  missing-file fallback, the file override, the env override and the rethrow on invalid JSON,
+  and comments the expected behaviour before every expect.
+context:
+  scaffold_script: place-files.sh

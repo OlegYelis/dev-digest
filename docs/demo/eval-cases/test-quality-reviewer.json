@@ -1,0 +1,137 @@
+[
+  {
+    "name": "untested-type-change-last-polled-at-from-string-to-number",
+    "input_diff": "diff --git a/server/src/modules/repos/helpers.ts b/server/src/modules/repos/helpers.ts\n--- a/server/src/modules/repos/helpers.ts\n+++ b/server/src/modules/repos/helpers.ts\n@@ -112,10 +112,10 @@ export function toRepoDto(row: typeof t.repos.$inferSelect): Repo {\n     workspace_id: row.workspaceId,\n     owner: row.owner,\n     name: row.name,\n-    full_name: row.fullName,\n-    default_branch: row.defaultBranch,\n+    slug: row.fullName,\n+    default_branch: row.defaultBranch || null,\n     clone_path: row.clonePath,\n-    last_polled_at: row.lastPolledAt?.toISOString() ?? null,\n+    last_polled_at: row.lastPolledAt?.getTime() ?? null,\n     created_by: row.createdBy,\n   };\n }",
+    "input_meta": {
+      "pr_body": "> ⛔ **DO NOT MERGE.** Demo PR for testing the **API Contract Reviewer** agent. The changes intentionally break the API contract.\n\n## Planted issues (expected findings)\n| # | Change | File | Skill | Expected severity |\n|---|---|---|---|---|\n| 1 | `Repo.full_name` renamed to `slug` | `contracts/platform.ts`, `repos/helpers.ts` | breaking-change / response-schema | CRITICAL |\n| 2 | `last_polled_at` changed from ISO string to epoch number | same | response-schema | CRITICAL |\n| 3 | `default_branch` made nullable | same | response-schema | WARNING–CRITICAL |\n| 4 | `RepoInput.provider` added as a **required** field | `contracts/platform.ts` | breaking-change | CRITICAL |\n| 5 | `POST /repos/:id/refresh` renamed to `/sync`, no deprecation | `repos/routes.ts` | breaking-change / deprecation-policy | CRITICAL |\n| 6 | `DELETE /repos/:id`: 200 `{ deleted }` → 204 with no body | `repos/routes.ts` | breaking-change (semantics) | WARNING |\n| 7 | Version bumped as PATCH `0.0.0 → 0.0.1` despite breaking changes | `server/package.json` | semver-discipline | WARNING (0.x) |\n\n## Control (should NOT be flagged)\n- `Repo.description` is a new **optional** field, an additive change.\n\nExpected verdict: `request_changes`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "pr_title": "[DO NOT MERGE] demo: API contract breaking changes (API Contract Reviewer test)"
+    },
+    "expected_output": [
+      {
+        "file": "server/src/modules/repos/helpers.ts",
+        "title": "Untested type change: last_polled_at from string to number",
+        "category": "test",
+        "end_line": 117,
+        "severity": "WARNING",
+        "start_line": 117,
+        "expectation": "must_not_flag"
+      }
+    ]
+  },
+  {
+    "name": "untested-field-rename-full-name-slug",
+    "input_diff": "diff --git a/server/src/modules/repos/helpers.ts b/server/src/modules/repos/helpers.ts\n--- a/server/src/modules/repos/helpers.ts\n+++ b/server/src/modules/repos/helpers.ts\n@@ -112,10 +112,10 @@ export function toRepoDto(row: typeof t.repos.$inferSelect): Repo {\n     workspace_id: row.workspaceId,\n     owner: row.owner,\n     name: row.name,\n-    full_name: row.fullName,\n-    default_branch: row.defaultBranch,\n+    slug: row.fullName,\n+    default_branch: row.defaultBranch || null,\n     clone_path: row.clonePath,\n-    last_polled_at: row.lastPolledAt?.toISOString() ?? null,\n+    last_polled_at: row.lastPolledAt?.getTime() ?? null,\n     created_by: row.createdBy,\n   };\n }",
+    "input_meta": {
+      "pr_body": "> ⛔ **DO NOT MERGE.** Demo PR for testing the **API Contract Reviewer** agent. The changes intentionally break the API contract.\n\n## Planted issues (expected findings)\n| # | Change | File | Skill | Expected severity |\n|---|---|---|---|---|\n| 1 | `Repo.full_name` renamed to `slug` | `contracts/platform.ts`, `repos/helpers.ts` | breaking-change / response-schema | CRITICAL |\n| 2 | `last_polled_at` changed from ISO string to epoch number | same | response-schema | CRITICAL |\n| 3 | `default_branch` made nullable | same | response-schema | WARNING–CRITICAL |\n| 4 | `RepoInput.provider` added as a **required** field | `contracts/platform.ts` | breaking-change | CRITICAL |\n| 5 | `POST /repos/:id/refresh` renamed to `/sync`, no deprecation | `repos/routes.ts` | breaking-change / deprecation-policy | CRITICAL |\n| 6 | `DELETE /repos/:id`: 200 `{ deleted }` → 204 with no body | `repos/routes.ts` | breaking-change (semantics) | WARNING |\n| 7 | Version bumped as PATCH `0.0.0 → 0.0.1` despite breaking changes | `server/package.json` | semver-discipline | WARNING (0.x) |\n\n## Control (should NOT be flagged)\n- `Repo.description` is a new **optional** field, an additive change.\n\nExpected verdict: `request_changes`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "pr_title": "[DO NOT MERGE] demo: API contract breaking changes (API Contract Reviewer test)"
+    },
+    "expected_output": [
+      {
+        "file": "server/src/modules/repos/helpers.ts",
+        "title": "Untested field rename: full_name → slug",
+        "category": "test",
+        "end_line": 113,
+        "severity": "WARNING",
+        "start_line": 113,
+        "expectation": "must_find"
+      }
+    ]
+  },
+  {
+    "name": "untested-branch-falsy-defaultbranch-fallback-to-null",
+    "input_diff": "diff --git a/server/src/modules/repos/helpers.ts b/server/src/modules/repos/helpers.ts\n--- a/server/src/modules/repos/helpers.ts\n+++ b/server/src/modules/repos/helpers.ts\n@@ -112,10 +112,10 @@ export function toRepoDto(row: typeof t.repos.$inferSelect): Repo {\n     workspace_id: row.workspaceId,\n     owner: row.owner,\n     name: row.name,\n-    full_name: row.fullName,\n-    default_branch: row.defaultBranch,\n+    slug: row.fullName,\n+    default_branch: row.defaultBranch || null,\n     clone_path: row.clonePath,\n-    last_polled_at: row.lastPolledAt?.toISOString() ?? null,\n+    last_polled_at: row.lastPolledAt?.getTime() ?? null,\n     created_by: row.createdBy,\n   };\n }",
+    "input_meta": {
+      "pr_body": "> ⛔ **DO NOT MERGE.** Demo PR for testing the **API Contract Reviewer** agent. The changes intentionally break the API contract.\n\n## Planted issues (expected findings)\n| # | Change | File | Skill | Expected severity |\n|---|---|---|---|---|\n| 1 | `Repo.full_name` renamed to `slug` | `contracts/platform.ts`, `repos/helpers.ts` | breaking-change / response-schema | CRITICAL |\n| 2 | `last_polled_at` changed from ISO string to epoch number | same | response-schema | CRITICAL |\n| 3 | `default_branch` made nullable | same | response-schema | WARNING–CRITICAL |\n| 4 | `RepoInput.provider` added as a **required** field | `contracts/platform.ts` | breaking-change | CRITICAL |\n| 5 | `POST /repos/:id/refresh` renamed to `/sync`, no deprecation | `repos/routes.ts` | breaking-change / deprecation-policy | CRITICAL |\n| 6 | `DELETE /repos/:id`: 200 `{ deleted }` → 204 with no body | `repos/routes.ts` | breaking-change (semantics) | WARNING |\n| 7 | Version bumped as PATCH `0.0.0 → 0.0.1` despite breaking changes | `server/package.json` | semver-discipline | WARNING (0.x) |\n\n## Control (should NOT be flagged)\n- `Repo.description` is a new **optional** field, an additive change.\n\nExpected verdict: `request_changes`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "pr_title": "[DO NOT MERGE] demo: API contract breaking changes (API Contract Reviewer test)"
+    },
+    "expected_output": [
+      {
+        "file": "server/src/modules/repos/helpers.ts",
+        "title": "Untested branch: falsy defaultBranch fallback to null",
+        "category": "test",
+        "end_line": 115,
+        "severity": "CRITICAL",
+        "start_line": 115,
+        "expectation": "must_find"
+      }
+    ]
+  },
+  {
+    "name": "untested-discount-branch",
+    "input_diff": "diff --git a/src/billing/price.ts b/src/billing/price.ts\n--- a/src/billing/price.ts\n+++ b/src/billing/price.ts\n@@ -10,2 +10,5 @@\n export function finalPrice(base: number, user: User): number {\n-  return base;\n+  if (user.isEmployee) {\n+    return base * 0.5;\n+  }\n+  return base;\n",
+    "input_meta": {
+      "pr_title": "untested-discount-branch"
+    },
+    "expected_output": [
+      {
+        "file": "src/billing/price.ts",
+        "title": "Untested employee discount branch",
+        "category": "test",
+        "end_line": 14,
+        "severity": "WARNING",
+        "start_line": 12,
+        "expectation": "must_find"
+      }
+    ]
+  },
+  {
+    "name": "covered-branch-with-tests",
+    "input_diff": "diff --git a/src/billing/price.ts b/src/billing/price.ts\n--- a/src/billing/price.ts\n+++ b/src/billing/price.ts\n@@ -10,2 +10,5 @@\n export function finalPrice(base: number, user: User): number {\n-  return base;\n+  if (user.isEmployee) {\n+    return base * 0.5;\n+  }\n+  return base;\ndiff --git a/src/billing/price.test.ts b/src/billing/price.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/billing/price.test.ts\n@@ -0,0 +1,12 @@\n+import { describe, it, expect } from 'vitest';\n+import { finalPrice } from './price';\n+\n+describe('finalPrice', () => {\n+  it('halves the price for employees', () => {\n+    expect(finalPrice(100, { isEmployee: true })).toBe(50);\n+  });\n+  it('keeps the price for customers', () => {\n+    expect(finalPrice(100, { isEmployee: false })).toBe(100);\n+  });\n+  it('handles zero base price', () => {\n+    expect(finalPrice(0, { isEmployee: true })).toBe(0);\n+  });\n+});\n",
+    "input_meta": {
+      "pr_title": "covered-branch-with-tests"
+    },
+    "expected_output": []
+  },
+  {
+    "name": "docs-only-change",
+    "input_diff": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1,4 +1,5 @@\n # Billing\n \n Handles invoices.\n-Run tests with npm test.\n+Run tests with `npm test`.\n+See CONTRIBUTING.md for details.\n",
+    "input_meta": {
+      "pr_title": "docs-only-change"
+    },
+    "expected_output": []
+  },
+  {
+    "name": "flaky-test-real-sleep",
+    "input_diff": "diff --git a/src/jobs/queue.test.ts b/src/jobs/queue.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/jobs/queue.test.ts\n@@ -0,0 +1,10 @@\n+import { it, expect } from 'vitest';\n+import { enqueue, processed } from './queue';\n+\n+it('processes the job eventually', async () => {\n+  enqueue({ id: 1 });\n+  await new Promise((r) => setTimeout(r, 500));\n+  expect(processed().length).toBe(1);\n+  expect(Date.now() % 2).toBeLessThan(2);\n+});\n",
+    "input_meta": {
+      "pr_title": "flaky-test-real-sleep"
+    },
+    "expected_output": [
+      {
+        "file": "src/jobs/queue.test.ts",
+        "title": "Test relies on a real sleep (flaky)",
+        "category": "test",
+        "end_line": 7,
+        "severity": "WARNING",
+        "start_line": 6,
+        "expectation": "must_find"
+      }
+    ]
+  },
+  {
+    "name": "fake-timers-test-is-fine",
+    "input_diff": "diff --git a/src/jobs/queue.test.ts b/src/jobs/queue.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/jobs/queue.test.ts\n@@ -0,0 +1,12 @@\n+import { it, expect, vi } from 'vitest';\n+import { enqueue, processed } from './queue';\n+\n+it('processes the job after the tick', async () => {\n+  vi.useFakeTimers();\n+  enqueue({ id: 1 });\n+  await vi.advanceTimersByTimeAsync(500);\n+  expect(processed().length).toBe(1);\n+  vi.useRealTimers();\n+});\n",
+    "input_meta": {
+      "pr_title": "fake-timers-test-is-fine"
+    },
+    "expected_output": [
+      {
+        "file": "src/jobs/queue.test.ts",
+        "title": "Sleep in test",
+        "category": "test",
+        "end_line": 7,
+        "severity": "WARNING",
+        "start_line": 5,
+        "expectation": "must_not_flag"
+      }
+    ]
+  },
+  {
+    "name": "comment-only-change",
+    "input_diff": "diff --git a/src/util/id.ts b/src/util/id.ts\n--- a/src/util/id.ts\n+++ b/src/util/id.ts\n@@ -3,2 +3,2 @@\n export function newId(): string {\n-  // generate id\n+  // generate a random UUID\n",
+    "input_meta": {
+      "pr_title": "comment-only-change"
+    },
+    "expected_output": []
+  }
+]

@@ -1,6 +1,6 @@
 ---
 name: workflow-retro
-description: Retrospective of a finished multi-agent run in this session (an /sdd pipeline, a Workflow, several Agent spawns, nested agents included): tokens and cost per session and per agent, how many agents ran, launch order, parallelism, critical path, resumes, failures, and qualitative insights — what was hard, what was easy, what was duplicated, what was missed, which tools or context were lacking. Writes a report to docs/workflow-retros/ and proposes (never applies) edits to agents, skills or briefs. Manual only — run it ONLY when the user asks: "/workflow-retro", "retro this run", "how did the workflow go", "workflow insights", "agent post-mortem", "token usage of this run". Never auto-trigger it after a workflow.
+description: 'Retrospective of a finished multi-agent run in this session (an /sdd pipeline, a Workflow, several Agent spawns, nested agents included): tokens and cost per session and per agent, how many agents ran, launch order, parallelism, critical path, resumes, failures, and qualitative insights — what was hard, what was easy, what was duplicated, what was missed, which tools or context were lacking. Writes a report to docs/workflow-retros/ and proposes (never applies) edits to agents, skills or briefs. Manual only — run it ONLY when the user asks: "/workflow-retro", "retro this run", "how did the workflow go", "workflow insights", "agent post-mortem", "token usage of this run". Never auto-trigger it after a workflow.'
 version: 1.1.0
 ---
 
